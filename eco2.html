@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>VALO 經濟板（第二版試用）</title>
 <style>
-/* 第二版：自己那格像遊戲購買畫面，其他四人縮成小卡；整頁不捲動 */
+/* 第二版（單人）：只算自己的錢；購買畫面像遊戲一樣全部攤開，整頁不捲動 */
 :root{--bg:#0f1923;--panel:#16222e;--panel2:#1d2c3a;--line:#2b3d4f;--text:#ece8e1;--dim:#8b9bab;--red:#ff4655;--ok:#3fd3a3;--amber:#ffb400}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overscroll-behavior:none}
@@ -23,94 +23,48 @@ button:disabled{opacity:.4}
 .rinfo{flex:1;display:flex;gap:7px;align-items:center;font-size:14px;white-space:nowrap;overflow:hidden}
 .side{border-radius:4px;padding:0 7px;font-size:12.5px;font-weight:700}
 .side.atk{background:rgba(255,70,85,.18);color:#ff8a94}.side.def{background:rgba(63,211,163,.15);color:var(--ok)}
-.sync{font-size:10.5px;color:var(--amber);border:1px solid var(--amber);border-radius:4px;padding:0 4px;white-space:nowrap}
-.sync.busy{color:var(--dim);border-color:var(--dim)}
-.top button{min-height:36px;padding:0 10px}
+.top button{min-height:36px;padding:0 10px;flex:none}
 
-.evbar{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px 3px 2px 10px;min-height:34px}
-.evbar .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.evbar b.w{color:var(--ok)}.evbar b.l{color:#ff8a94}
-.evbar button{min-height:28px;font-size:12.5px;padding:0 8px}
-
-.call{flex:none;background:var(--red);color:#fff;border-radius:10px;padding:5px 12px;display:flex;align-items:center;gap:10px}
-.call b{flex:none;font-size:25px;font-weight:800;white-space:nowrap;line-height:1.2}
-.call span{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.call.eco{background:#2b3d4f}.call.half{background:#b8781a}.call.last{background:#7a2bd6}
-
-.me{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px;gap:6px}
 .mehead{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}
 .av{width:44px;height:44px;border-radius:50%;padding:0;overflow:hidden;min-height:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim);border:2px solid var(--line);background:var(--panel2);flex:none}
 .av img{width:100%;height:100%;object-fit:cover}
 .av.empty{border-style:dashed}
-.nm{font-size:12px;color:var(--dim);display:flex;gap:5px;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
 .money{background:none;border:0;padding:0;min-height:0;text-align:left;display:block;width:100%}
-.money .lf{font-size:26px;font-weight:800;line-height:1.1}
+.money .lf{font-size:28px;font-weight:800;line-height:1.1}
 .money .st{font-size:12px;color:var(--dim)}
-.kill{display:flex;flex-direction:column;gap:4px}
-.kill button{min-height:30px;font-size:12.5px;padding:0 9px}
-.chip{min-height:22px;font-size:11px;padding:0 6px;border-radius:5px}
-.chip.alive{border-color:var(--ok);color:var(--ok)}
-.alivebar{flex:none;display:flex;gap:6px;align-items:center;font-size:13px;background:#2a2410;border:1px solid var(--amber);border-radius:8px;padding:3px 3px 3px 10px}
-.alivebar[hidden]{display:none}
-.alivebar span{flex:1}
-.alivebar button{min-height:32px;font-size:13px}
-.alivebar .y{border-color:var(--ok);color:var(--ok)}
+.kill{display:flex;gap:4px}
+.kill button{min-height:44px;font-size:13px;padding:0 8px;line-height:1.15}
 
-.tabs{flex:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
-.tabs button{min-height:34px;padding:0;font-size:13px;position:relative}
-.tabs button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
-.tabs button.sug::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--ok)}
-.tabs button.has::before{content:"";position:absolute;bottom:3px;left:50%;margin-left:-8px;width:16px;height:3px;border-radius:2px;background:var(--amber)}
-.items{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 6px;align-content:start;padding-top:6px}
-.it{min-height:46px;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;position:relative;padding:0 10px}
-.it .pr{font-size:13px;color:var(--dim)}
-.it.on{background:#12312a;border-color:var(--ok);font-weight:700}.it.on .pr{color:var(--ok)}
+.call{flex:none;background:var(--red);color:#fff;border-radius:10px;padding:4px 12px;display:flex;align-items:center;gap:10px;min-height:40px}
+.call b{flex:none;font-size:22px;font-weight:800;white-space:nowrap;line-height:1.2}
+.call span{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.call.eco{background:#2b3d4f}.call.half{background:#b8781a}.call.last{background:#7a2bd6}
+
+.shop{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.hd{font-size:11px;color:var(--dim);text-align:center;align-self:end;line-height:1.2}
+.it{min-height:0;height:100%;width:100%;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative;line-height:1.15;text-align:center;border-radius:7px}
+.it .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.it .p{font-size:11px;color:var(--dim)}
+.it.on{background:#12312a;border-color:var(--ok)}.it.on .p{color:var(--ok)}
 .it.sug:not(.on){border-color:var(--ok);border-style:dashed}
-.it.sug::before{content:"✓ 建議";position:absolute;top:-8px;left:6px;font-size:10px;background:var(--panel);color:var(--ok);padding:0 3px;line-height:1.3;font-weight:400}
-.it.no{opacity:.38}
-.it .bd{position:absolute;top:-8px;right:6px;font-size:10px;background:var(--panel);color:var(--amber);padding:0 3px;line-height:1.3;font-weight:400}
-.krow{grid-column:1/-1;display:grid;grid-template-columns:28px minmax(0,1fr) 54px 64px auto;gap:6px;align-items:center;padding:4px 6px;border:1px solid var(--line);border-radius:8px;position:relative}
-.krow.sug{border-color:var(--ok);border-style:dashed}
-.krow.on{background:#12312a;border-color:var(--ok);border-style:solid}
-.krow img{width:28px;height:28px}
-.krow .kn{font-size:13px;line-height:1.25;overflow:hidden}
-.krow .kn small{display:block;color:var(--dim);font-size:11px}
-.krow .kn small.g{color:var(--ok)}
-.krow input{width:100%;min-height:34px;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:15px;text-align:right;padding:0 5px}
-.mode{min-height:34px;font-size:11.5px;padding:0 3px;line-height:1.15}
-.mode.must{border-color:var(--red);color:#ff8a94}.mode.if{border-color:var(--amber);color:var(--amber)}.mode.no{color:var(--dim)}
-.step{display:flex;align-items:center;gap:2px}.step button{width:34px;min-height:34px;padding:0;font-size:18px}.step b{min-width:18px;text-align:center}
-.hint{grid-column:1/-1;font-size:12px;color:var(--dim);line-height:1.5}
-.cart{flex:none;display:flex;gap:6px;align-items:center}
-.cart .ct{flex:1;font-size:12px;color:var(--dim);line-height:1.3;max-height:2.7em;overflow:hidden}
-.cart .ct b{color:var(--text);font-weight:600}
-.cart button{min-height:36px;font-size:13px;white-space:nowrap}
-#helpBtn.sug{border-color:var(--amber);color:var(--amber)}
-
-.mates{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.mate{min-height:52px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;text-align:left;padding:3px 8px;background:var(--panel)}
-.mate .av{width:34px;height:34px}
-.mate .n{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mate .c{font-size:17px;font-weight:700;display:flex;gap:5px;align-items:center;white-space:nowrap;overflow:hidden}
-.mate .c .num,.nm .tag,.nm .chip{flex:none}
-.mate.ask{border-color:var(--amber)}
-.tag{font-size:10.5px;border-radius:4px;padding:0 5px;background:rgba(63,211,163,.15);color:var(--ok);font-weight:400;white-space:nowrap;line-height:1.5}
-.tag.need{background:rgba(255,70,85,.2);color:#ff8a94}.tag.help{background:rgba(255,180,0,.16);color:var(--amber)}.tag.gray{background:var(--panel2);color:var(--dim)}
+.it.sug:not(.on)::after{content:"✓";position:absolute;top:1px;right:4px;font-size:11px;color:var(--ok)}
+.it.no{opacity:.35}
+.it .bd{position:absolute;top:-1px;left:3px;font-size:9.5px;color:var(--amber);white-space:nowrap}
+.row{flex:none;display:grid;gap:4px}
+.row .it{height:42px}
+.arm{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kit{grid-template-columns:repeat(var(--n,3),minmax(0,1fr)) 42px}
+.kit .it .n{font-size:12.5px}
+.kit .gear{min-height:42px;padding:0;font-size:18px}
+.pred{flex:none;font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;white-space:nowrap;overflow:hidden}
+.pred b{color:var(--text)}
 
 .foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.foot button{min-height:52px;font-size:18px;font-weight:800;border-width:2px}
+.foot button{min-height:50px;font-size:18px;font-weight:800;border-width:2px}
 #win{border-color:var(--ok);color:var(--ok);background:#12312a}
 #lose{border-color:var(--red);color:#ff8a94;background:#3a141a}
 
-.reqbar{position:fixed;top:0;left:0;right:0;z-index:20;display:none;padding:6px 8px}
-.reqbar.show{display:block}
-.reqbar .in{max-width:544px;margin:0 auto;background:#3a2a05;border:2px solid var(--amber);border-radius:12px;padding:10px;box-shadow:0 8px 30px #000c}
-.reqbar .q{font-size:15px;font-weight:700;margin-bottom:2px}
-.reqbar .s{font-size:12.5px;color:var(--dim);margin-bottom:8px}
-.reqbar .b{display:grid;grid-template-columns:2fr 1fr;gap:8px}
-.reqbar .b button{min-height:46px;font-weight:800}
-.reqbar .yes{background:var(--amber);border-color:var(--amber);color:#1a1200}
-.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:92vw;text-align:center;font-weight:600}
+.toast{position:fixed;left:50%;top:48px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:92vw;text-align:center;font-weight:600}
 .toast.show{opacity:1}
 
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
@@ -122,32 +76,26 @@ button:disabled{opacity:.4}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
 .go{width:100%;margin-top:14px;min-height:52px;font-size:18px;font-weight:800;background:var(--red);border-color:var(--red);color:#fff}
-.go:disabled{opacity:.4}
 .err{color:#ff8a94;font-size:14px;min-height:18px;margin-top:8px}
-.err.taken{background:#3a141a;border:1px solid var(--red);border-radius:8px;padding:8px 10px;color:var(--text)}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
 .agrid button{min-height:0;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px}
 .agrid img{width:42px;height:42px;border-radius:50%}
-.agrid button.used{opacity:.28}
 .agrid button.on{border-color:var(--ok);background:#12312a}
-.seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.seats button{min-height:0;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--dim)}
-.seats button .av{width:40px;height:40px}
-.seats button.on{border-color:var(--ok);background:#12312a;color:var(--ok)}
-.txt{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit;font-size:16px;padding:0 10px}
 .big{font-size:44px;font-weight:800;text-align:center;margin:4px 0 10px}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pad button{min-height:52px;font-size:22px;font-weight:700}
-.list button{width:100%;margin-bottom:8px;text-align:left;display:flex;align-items:center;gap:10px;min-height:50px}
-.list button .av{width:36px;height:36px}
-.list button .x{flex:1}
-.list button.on{border-color:var(--ok);background:#12312a}
-.gunrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.gunrow button{font-size:13px;min-height:44px;line-height:1.2}
-.gunrow button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
+.krow{display:grid;grid-template-columns:30px minmax(0,1fr) 62px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.krow img{width:30px;height:30px}
+.krow input{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:16px;text-align:right;padding:0 6px}
+.krow small{color:var(--dim)}
+.step{display:flex;align-items:center;gap:2px}.step button{width:36px;min-height:36px;padding:0;font-size:18px}.step b{min-width:20px;text-align:center}
+.mode{grid-column:2/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mode button{min-height:34px;font-size:13px}
+.mode button.on.must{background:#3a141a;border-color:var(--red);color:#ff8a94}
+.mode button.on.if{background:#2a2410;border-color:var(--amber);color:var(--amber)}
+.mode button.on.no{background:var(--text);color:var(--bg)}
 .menu button{width:100%;margin-bottom:8px;text-align:left}
 .note{font-size:12.5px;color:var(--dim);line-height:1.6;margin-top:6px}
-.rowline{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -155,56 +103,47 @@ button:disabled{opacity:.4}
   <div class="top">
     <a href="./">‹ 戰術板</a>
     <div class="rinfo"><b>第 <span class="num" id="rnd">1</span> 局</b><span class="side" id="side"></span><span class="num" id="score">0:0</span><span class="dim" id="streak"></span></div>
-    <span class="sync" id="sync">本機測試</span>
+    <button id="undo" aria-label="復原">↶</button>
     <button id="menuBtn" aria-label="選單">⋯</button>
   </div>
-  <div class="evbar" id="evbar"></div>
+
+  <div class="mehead">
+    <button class="av empty" id="myAv" aria-label="選角色">角色</button>
+    <button class="money" id="myMoney" aria-label="改錢"><b class="num lf" id="myLeft">800</b><span class="st"> 剩 ／ 開始 <span class="num" id="myStart">800</span></span></button>
+    <div class="kill"><button data-adj="-200">−200</button><button data-adj="200">擊殺<br>+200</button></div>
+  </div>
   <section class="call" id="call" aria-live="polite"><b id="callT">—</b><span id="callW"></span></section>
 
-  <section class="me" id="me">
-    <div class="mehead">
-      <button class="av empty" id="myAv" aria-label="選角色">選角色</button>
-      <button class="money" id="myMoney" aria-label="改錢">
-        <div class="nm" id="myNm"></div>
-        <div><b class="num lf" id="myLeft">0</b><span class="st"> 剩 ／ 開始 <span class="num" id="myStart">0</span></span></div>
-      </button>
-      <div class="kill"><button data-adj="200">擊殺 +200</button><button data-adj="-200">−200</button></div>
-    </div>
-    <div class="alivebar" id="aliveBar" hidden></div>
-    <div class="tabs" id="tabs"></div>
-    <div class="items" id="items"></div>
-    <div class="cart"><div class="ct" id="cartTxt"></div><button id="clearBtn">清空</button><button id="helpBtn">🙋 請求支援</button></div>
-  </section>
-
-  <section class="mates" id="mates"></section>
+  <section class="shop" id="shop"></section>
+  <div class="row arm" id="arm"></div>
+  <div class="row kit" id="kit"></div>
+  <div class="pred" id="pred"></div>
   <div class="foot"><button id="win">這局贏了</button><button id="lose">這局輸了</button></div>
 </div>
-<div class="reqbar" id="reqbar"></div>
 <div class="toast" id="toast" role="status"></div>
 
-<!-- 記錄這局 -->
 <div class="sheet" id="endSheet"><div class="card">
-  <h3 id="endTitle">第 1 局：輸了</h3><div class="sub">一個人記就好，全隊會一起更新</div>
+  <h3 id="endTitle">第 1 局：輸了</h3><div class="sub">選完按「下一局」，錢會自動算好</div>
   <div id="plantBox"><div class="qq">有下包嗎？</div><div class="seg" id="plant"><button data-v="1">有下包</button><button data-v="0">沒有</button></div></div>
-  <div class="qq">你自己活下來了嗎？（其他人自己按）</div>
-  <div class="seg" id="selfAlive"><button data-v="1">我活著</button><button data-v="0">我死了</button></div>
+  <div class="qq">你活下來了嗎？</div>
+  <div class="seg" id="alive"><button data-v="1">我活著</button><button data-v="0">我死了</button></div>
   <div class="err" id="endErr"></div>
-  <button class="go" id="endGo">記下這局</button>
+  <button class="go" id="endGo">下一局 →</button>
   <button style="width:100%;margin-top:8px" data-close>取消</button>
 </div></div>
 
-<!-- 我是誰 -->
-<div class="sheet" id="whoSheet"><div class="card">
-  <h3>你是哪一位？</h3><div class="sub">每個人在自己手機選一次就好（會記住）</div>
-  <div class="seats" id="seats"></div>
-  <div class="qq">你的名字（隊友會看到）</div>
-  <input class="txt" id="nameIn" maxlength="8" placeholder="例如：阿凱">
-  <div class="qq">這場玩的角色</div>
+<div class="sheet" id="agSheet"><div class="card">
+  <h3>選角色</h3><div class="sub">選了才會出現這個角色的技能</div>
   <div class="agrid" id="agrid"></div>
-  <button class="go" id="whoGo">好了</button>
 </div></div>
 
-<!-- 改錢 -->
+<div class="sheet" id="kitSheet"><div class="card">
+  <h3 id="kitTitle">技能設定</h3><div class="sub">價格、每局最多幾個、要不要建議你買。跟遊戲不同就直接改，會記住。</div>
+  <div id="kitList"></div>
+  <p class="note">「一定買」：存錢局也會建議。「有錢才買」：錢夠才建議。<br>購買畫面上的技能點一下 +1，買滿再點一下歸零。</p>
+  <button class="go" data-close>好了</button>
+</div></div>
+
 <div class="sheet" id="padSheet"><div class="card">
   <h3>改成遊戲裡的錢</h3><div class="sub">輸入你現在剩多少（遊戲購買畫面上的數字）</div>
   <div class="big num" id="padVal">0</div>
@@ -212,36 +151,13 @@ button:disabled{opacity:.4}
   <button class="go" id="padGo">好了</button>
 </div></div>
 
-<!-- 隊友詳細 -->
-<div class="sheet" id="mateSheet"><div class="card">
-  <h3 id="mateTitle">隊友</h3><div class="sub" id="mateSub"></div>
-  <div id="mateBody"></div>
-  <button class="go" id="mateAsk">請他幫我買槍</button>
-  <button style="width:100%;margin-top:8px" id="mateAs">🧪 測試：切換成他</button>
-  <button style="width:100%;margin-top:8px" data-close>關閉</button>
-</div></div>
-
-<!-- 請求支援 -->
-<div class="sheet" id="helpSheet"><div class="card">
-  <h3>請求支援</h3><div class="sub">選一個人，他的畫面會跳出你的請求</div>
-  <div class="list" id="helpList"></div>
-  <div class="qq">想要哪一把？</div>
-  <div class="gunrow" id="gunRow"></div>
-  <div class="err" id="helpErr"></div>
-  <button class="go" id="helpGo">送出請求</button>
-  <button style="width:100%;margin-top:8px" data-close>取消</button>
-</div></div>
-
-<!-- 選單 -->
 <div class="sheet" id="menuSheet"><div class="card menu">
-  <h3>選單</h3><div class="sub" id="menuSub"></div>
-  <button id="mWho">👤 我是誰／換角色／改名字</button>
+  <h3>選單</h3><div class="sub">只算你自己的錢，資料存在這支手機</div>
+  <button id="mAg">👤 換角色</button>
+  <button id="mKit">⚙ 技能設定（價格、一定買／有錢才買）</button>
   <button id="mAtk">新比賽：我們先<b>進攻</b></button>
   <button id="mDef">新比賽：我們先<b>防守</b></button>
-  <div class="qq">🧪 測試用（之後改成 Google 試算表同步）</div>
-  <button id="mSwitch">切換成別的隊友（一支手機假裝五個人）</button>
-  <button id="mReset">清掉所有測試資料</button>
-  <p class="note">現在是「本機假同步」：資料只在這支手機。用同一個瀏覽器開兩個分頁，就能模擬兩個人同時用（一邊按，另一邊會跟著變，約 1 秒延遲）。</p>
+  <p class="note">隊友的錢和請求武器，用遊戲購買畫面裡的就好。</p>
   <button data-close>關閉</button>
 </div></div>
 
@@ -254,14 +170,15 @@ const clamp=n=>Math.max(0,Math.min(9000,n));
 const LB=[1900,2400,2900];
 
 /* ===== 遊戲資料（載入 valorant-api.com 後換成官方繁中名稱與價格；下面是連不到網路時的備用） ===== */
-let W=[['classic','標配','side',0],['shorty','短管','side',300],['frenzy','狂怒','side',450],['ghost','鬼魅','side',500],['sheriff','警長','side',800],
+let W=[['classic','標配','side',0],['shorty','短管','side',300],['frenzy','狂怒','side',450],['ghost','鬼魅','side',500],['bandit','Bandit','side',600],['sheriff','警長','side',800],
  ['stinger','刺針','smg',1100],['spectre','幽靈','smg',1600],['bucky','雄鹿','shot',850],['judge','判官','shot',1850],
- ['bulldog','鬥牛犬','rifle',2050],['guardian','捍衛者','rifle',2250],['phantom','幻象','rifle',2900],['vandal','暴徒','rifle',2900],
+ ['bulldog','鬥牛犬','rifle',2050],['guardian','捍衛者','rifle',2250],['phantom','幻象','rifle',2900],['vandal','暴徒','rifle',2900],['warden','Warden','rifle',2900],
  ['marshal','飛將','snip',950],['outlaw','亡命徒','snip',2400],['operator','冥駒','snip',4700],['ares','戰神','mg',1600],['odin','奧丁','mg',3200]]
  .map(([id,tw,cat,cost])=>({id,tw,cat,cost}));
 const ARM={light:{tw:'輕型護盾',cost:400},regen:{tw:'再生護盾',cost:650},heavy:{tw:'重型護盾',cost:1000}};
+const COLS=[['手槍',['side']],['衝鋒／霰彈',['smg','shot']],['步槍',['rifle']],['狙擊／機槍',['snip','mg']]];
 let AG=[];
-/* 技能價格（2026-11 網路資料；[每個價格, 每回合最多可買幾個]）。可在技能分頁改，會記住 */
+/* 技能價格（2026-11 網路資料；[每個價格, 每回合最多可買幾個]）。可在技能設定改，會記住 */
 const PR={'Blaze':[150,1],'Curveball':[250,2],'Hot Hands':[0,0],'Cloudburst':[200,2],'Updraft':[150,1],'Tailwind':[0,0],
 'Leer':[250,2],'Devour':[200,1],'Dismiss':[200,1],'Boom Bot':[300,1],'Blast Pack':[200,2],'Paint Shells':[0,0],
 'Fakeout':[200,1],'Blindside':[250,1],'Gatecrash':[150,1],'Fast Lane':[250,1],'Relay Bolt':[250,1],'High Gear':[0,0],
@@ -278,441 +195,236 @@ const PR={'Blaze':[150,1],'Curveball':[250,2],'Hot Hands':[0,0],'Cloudburst':[20
 'Barrier Mesh':[300,1],'Sonic Sensor':[200,2],'GravNet':[0,0],'Razorvine':[150,2],'Shear':[200,1],'Arc Rose':[0,0],
 'Crosscut':[200,2],'Chokehold':[200,1],'Interceptor':[0,0]};
 const SLOT={Grenade:'C',Ability1:'Q',Ability2:'E'};
-const CATS=[['side','手槍'],['smg','衝鋒'],['shot','霰彈'],['rifle','步槍'],['snip','狙擊'],['mg','機槍'],['armor','護甲'],['kit','技能']];
+/* 亞星卓（Astra）：C/Q/E 免費，要買的是「星辰」，每顆 150，最多 5 顆 */
+const STARS={key:'★',tw:'星辰',cost:150,max:5};
 const wOf=id=>W.find(w=>w.id===id);
 const wCost=id=>wOf(id)?.cost||0;
-const wName=id=>wOf(id)?.tw||id;
 const RP=()=>wCost('vandal')||2900;
 const isRifle=id=>!!id&&wCost(id)>=2000;
 const agentOf=id=>AG.find(a=>a.id===id);
 
-/* ===== 同步規則：之後 Google Apps Script 會用一模一樣的這段 ===== */
-function emptyRoom(){return{v:0,mid:1,side0:'atk',ev:{},reqs:[],last:null,seats:[0,1,2,3,4].map(()=>({name:'',agent:null,kc:[0,0],rd:{}}))}}
-function curRound(R){let r=1;while(R.ev[r])r++;return r}
-function applyOp(R,op,now){
-  if(op.op!=='new'&&op.mid!==R.mid) return{ok:false,why:'stale'};
-  switch(op.op){
-    case 'seat': if(!R.seats[op.i]) return{ok:false}; R.seats[op.i]=op.data; break;
-    case 'end': { const r=curRound(R); if(op.r!==r) return{ok:false,why:'taken',r:op.r,ev:R.ev[op.r]||null};
-      R.ev[r]={win:!!op.win,plant:!!op.plant,by:op.by,t:now}; R.last={k:'end',r,by:op.by,t:now}; break; }
-    case 'undo': { const r=curRound(R)-1; if(op.r!==r||r<1) return{ok:false,why:'gone'};
-      delete R.ev[r]; R.last={k:'undo',r,by:op.by,t:now}; break; }
-    case 'req': if(!R.reqs.some(q=>q.id===op.q.id)){ R.reqs.push({...op.q,st:'wait',t:now}); R.reqs=R.reqs.slice(-60); } break;
-    case 'ans': { const q=R.reqs.find(q=>q.id===op.id); if(!q) return{ok:false};
-      if(op.st==='ok'&&q.st!=='wait') return{ok:false,why:'done',q};
-      q.st=op.st; q.by=op.by; q.t2=now; break; }
-    case 'new': R.mid=(R.mid||1)+1; R.side0=op.side0==='def'?'def':'atk'; R.ev={}; R.reqs=[]; R.seats.forEach(s=>{s.rd={}}); R.last={k:'new',by:op.by,t:now}; break;
-    default: return{ok:false};
-  }
-  R.v=(R.v||0)+1; return{ok:true};
-}
-/* ===== 同步規則結束 ===== */
+/* ===== 存檔（這支手機） ===== */
+const LS='vp_eco2_solo_v1';
+const blank=()=>({side0:'atk',agent:null,ev:{},rd:{}});
+let S=blank(), H=[], K={}, rifle='vandal';
+try{const d=JSON.parse(localStorage.getItem(LS)||'null'); if(d){ if(d.S) S=d.S; H=d.H||[]; K=d.K||{}; rifle=d.rifle||rifle; }}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify({S,H:H.slice(-30),K,rifle}))}catch(e){}};
+const snap=()=>{H.push(JSON.stringify(S)); if(H.length>30) H.shift();};
 
-/* 本機假同步：存在 localStorage，同一瀏覽器的其他分頁會收到（模擬 0.3～1.2 秒延遲） */
-function LocalSync(code){
-  const key='vp_eco2_room_'+code, bc=('BroadcastChannel' in window)?new BroadcastChannel(key):null;
-  const read=()=>{try{return JSON.parse(localStorage.getItem(key))}catch(e){return null}};
-  let cb=null; const fire=()=>{const r=read(); if(r&&cb) cb(r)};
-  addEventListener('storage',e=>{if(e.key===key) fire()}); if(bc) bc.onmessage=fire; setInterval(fire,2500);
-  return{label:'本機測試',
-    load:async()=>{let r=read(); if(!r){r=emptyRoom(); localStorage.setItem(key,JSON.stringify(r));} return r},
-    send:op=>new Promise(res=>setTimeout(()=>{const r=read()||emptyRoom(); const out=applyOp(r,op,Date.now());
-      if(out.ok){localStorage.setItem(key,JSON.stringify(r)); if(bc) bc.postMessage(1);} res({...out,room:r});},300+Math.random()*900)),
-    reset:()=>{localStorage.removeItem(key); if(bc) bc.postMessage(1);},
-    onChange:fn=>{cb=fn}};
-}
+/* 技能：K[角色uuid][key] = {c:價格, max:最多, m: must|if|no} */
+function kitOf(){ const a=agentOf(S.agent); if(!a) return [];
+  const k=K[a.id]||(K[a.id]={});
+  return a.ab.map(x=>{const p=k[x.key]||(k[x.key]={c:x.cost,max:x.max,m:'if'}); if(p.max==null) p.max=x.max; return{...x,c:p.c,max:p.max,m:p.m}}).filter(x=>x.max>0); }
+function costOf(d){ let t=0; if(d.p) t+=wCost(d.p); if(d.s) t+=wCost(d.s); if(d.a) t+=ARM[d.a].cost;
+  const kit=kitOf(); for(const key in d.k||{}){const x=kit.find(z=>z.key===key); if(x) t+=x.c*d.k[key]} return t; }
 
-/* ===== 這支手機自己的設定 ===== */
-const LP='vp_eco2_local_v1';
-let L={me:null,kit:{},rifle:'vandal'};
-try{Object.assign(L,JSON.parse(localStorage.getItem(LP)||'{}'))}catch(e){}
-/* 「我是誰」每個分頁各自記（同一支手機開兩個分頁就能假裝兩個人） */
-try{const t=sessionStorage.getItem('vp_eco2_me'); if(t!==null) L.me=t===''?null:+t;}catch(e){}
-const saveL=()=>{try{localStorage.setItem(LP,JSON.stringify(L)); sessionStorage.setItem('vp_eco2_me',L.me==null?'':String(L.me))}catch(e){}};
-const roomCode=(new URLSearchParams(location.search).get('room')||'test').replace(/[^\w-]/g,'').slice(0,20)||'test';
-const SYNC=LocalSync(roomCode);
-
-/* 我的角色技能：價格與「一定買／有錢才買／不買」 */
-function kitFor(agentId){ const a=agentOf(agentId); if(!a) return [];
-  const k=L.kit[a.id]||(L.kit[a.id]={});
-  return a.ab.map(x=>{const p=k[x.key]||(k[x.key]={c:x.cost,m:'if'}); return{...x,c:p.c,m:p.m}}); }
-const kcOf=s=>{const k=kitFor(s.agent); return[k.filter(x=>x.m==='must').reduce((t,x)=>t+x.c*x.max,0),k.filter(x=>x.m==='if').reduce((t,x)=>t+x.c*x.max,0)]};
-function costOf(d,agentId){ let t=0; if(d.p) t+=wCost(d.p); if(d.s) t+=wCost(d.s); if(d.a) t+=ARM[d.a].cost;
-  const kit=kitFor(agentId); for(const key in d.k||{}){const x=kit.find(z=>z.key===key); if(x) t+=x.c*d.k[key]} return t; }
-
-/* ===== 錢的計算：從第 1 局一路算到現在（所以復原某一局也會自動重算） ===== */
-function streakBefore(R,cur){let st=0; for(let r=1;r<cur;r++){ if(r===13||r>=25) st=0; const e=R.ev[r]; if(!e) break; st=e.win?0:st+1;} return st;}
-function money(R,i,cur){
-  const s=R.seats[i]; let cr=800,P=null,A=null,st=0;
-  for(let r=1;r<=cur;r++){
+/* ===== 錢：每次從第 1 局重算（復原也會自動正確） ===== */
+const cur=()=>{let r=1;while(S.ev[r])r++;return r};
+function money(c){
+  let cr=800,P=null,A=null,st=0;
+  for(let r=1;;r++){
     if(r===13){cr=800;P=null;A=null;st=0}
     if(r>=25){cr=5000;st=0}
-    const d=s.rd[r]||{};
-    const start=clamp(cr+(d.adj||0));
-    const ok=R.reqs.filter(q=>q.r===r&&q.st==='ok');
-    const give=ok.filter(q=>q.to===i), got=ok.find(q=>q.from===i)||null;
-    const spent=(d.sp||0)+give.reduce((t,q)=>t+q.c,0);
-    const nowP=d.p||(got?got.w:null)||P, nowA=d.a||A;
-    if(r===cur) return{start,spent,left:start-spent,P,A,nowP,nowA,give,got,d,s,i};
-    const e=R.ev[r]; if(!e) return{start,spent,left:start-spent,P,A,nowP,nowA,give,got,d,s,i};
-    st=e.win?0:st+1;
-    cr=clamp(start-spent+(e.win?3000:(d.alive?1000:LB[Math.min(st,3)-1]))+(e.plant?300:0));
-    P=d.alive?nowP:null; A=d.alive?nowA:null;
+    const d=S.rd[r]||{}, start=clamp(cr+(d.adj||0)), spent=d.sp||0;
+    const nowP=d.p||P, nowA=d.a||A;
+    if(r>=c) return{start,spent,left:start-spent,P,A,nowP,nowA,d,st};
+    const e=S.ev[r]; st=e.win?0:st+1;
+    cr=clamp(start-spent+(e.win?3000:(e.alive?1000:LB[Math.min(st,3)-1]))+(e.plant?300:0));
+    P=e.alive?nowP:null; A=e.alive?nowA:null;
   }
 }
-const sideOf=(R,r)=>{const a=R.side0,b=a==='atk'?'def':'atk'; return r<=12?a:r<=24?b:(r%2?a:b)};
-const pname=(R,i)=>R.seats[i]?.name||agentOf(R.seats[i]?.agent)?.tw||('隊友 '+(i+1));
+const sideOf=r=>{const a=S.side0,b=a==='atk'?'def':'atk'; return r<=12?a:r<=24?b:(r%2?a:b)};
 
-/* ===== 全隊口令 ===== */
-function plan(xs){
-  const rp=RP(), hp=ARM.heavy.cost;
-  const need=x=>{const b=(isRifle(x.P)?0:rp)+(x.A==='heavy'?0:hp), m=x.s.kc?.[0]||0; return{min:b+m,full:b+m+(x.s.kc?.[1]||0)}};
-  const tryD=full=>{
-    const sur=xs.map(x=>x.start-(full?need(x).full:need(x).min)), res=xs.map(()=>({give:[],get:null}));
-    const short=xs.map((x,i)=>i).filter(i=>xs[i].start<need(xs[i]).min).sort((a,b)=>sur[b]-sur[a]);
-    for(const i of short){ const x=xs[i]; if(isRifle(x.P)||x.start<need(x).min-rp) return null;
-      let best=-1; sur.forEach((v,j)=>{if(j!==i&&v>=rp&&(best<0||v>sur[best]))best=j}); if(best<0) return null;
-      sur[best]-=rp; res[best].give.push(i); res[i].get=best; }
-    return res;
-  };
-  return tryD(true)||tryD(false);
+/* ===== 這局怎麼買（只看自己的錢） ===== */
+function decide(x,c){
+  const kit=kitOf(), must=kit.filter(k=>k.m==='must').reduce((t,k)=>t+k.c*k.max,0);
+  const need=(isRifle(x.P)?0:RP())+(x.A==='heavy'?0:ARM.heavy.cost)+must;
+  if(c===1||c===13) return{mode:'pistol',call:'手槍局',why:'800：輕型護盾＋技能，或買把便宜手槍。'};
+  if(c>=25) return{mode:'full',call:'全起',why:'延長賽每局都是 5,000，直接全起。'};
+  if(c===12||c===24) return{mode:'last',call:'全部花掉',why:c===12?'上半場最後一局，打完會重置成 800。':'打完這局錢會重置，全部花掉。'};
+  if(x.start>=need) return{mode:'full',call:'全起',why:'你的錢夠全起'+(isRifle(x.P)?'（留著手上的槍）':'')+'。'};
+  const lb=LB[Math.min(x.st,2)];
+  if(x.start-must+lb>=need) return{mode:'eco',call:'存錢',why:'這局存，就算輸了下局也夠全起。隊友差很多就照隊伍決定。'};
+  if(x.start>=2400||x.P) return{mode:'half',call:'半起',why:'存一局也不夠全起，可以半起（看隊伍決定）。'};
+  return{mode:'eco',call:'存錢',why:'錢太少，先存（只買「一定買」的技能）。'};
 }
-function decide(R,xs,cur){
-  if(cur===1||cur===13) return{mode:'pistol',call:'手槍局',why:'每人 800：輕型護盾＋技能，或買把便宜手槍。'};
-  if(cur>=25) return{mode:'full',call:'全起',why:'延長賽每局都是 5,000，直接全起。',dr:plan(xs)};
-  if(cur===12||cur===24) return{mode:'last',call:'全部花掉',why:cur===12?'上半場最後一局，下半場會重置成 800，錢多的幫隊友買。':'打完這局錢會重置，全部花掉。',dr:plan(xs)};
-  const dr=plan(xs);
-  if(dr) return{mode:'full',call:'全起',why:dr.some(x=>x.give.length)?'錢多的人幫買槍，全隊都能全起。':'每個人都夠錢全起。',dr};
-  const lb=LB[Math.min(streakBefore(R,cur),2)];
-  if(plan(xs.map(x=>({...x,start:clamp(x.start+lb)})))) return{mode:'eco',call:'存錢',why:'這局一起存（只買「一定買」的技能），輸了每人也有 '+f(lb)+'，下局就能全起。'};
-  if(xs.filter(x=>x.start>=2000||isRifle(x.P)).length>=4) return{mode:'half',call:'半起',why:'存一局下局還是不夠，不如一起半起拚這局。'};
-  return{mode:'eco',call:'存錢',why:'全隊錢都太少，一起存（只買「一定買」的技能）。'};
-}
-/* 給我自己的建議（綠色 ✓），由玩家自己點 */
-function suggest(x,d){
-  const out={w:new Set(),a:null,k:{},ask:null,give:[]};
-  let b=x.start-x.give.reduce((t,q)=>t+q.c,0);
-  const kit=kitFor(x.s.agent), hasGun=isRifle(x.P)||!!x.got, r=d.dr?.[x.i];
+function suggest(x,D){
+  const out={w:new Set(),a:null,k:{}}; let b=x.start;
+  const kit=kitOf();
   const buyK=m=>kit.forEach(k=>{if(k.m!==m||!k.c) return; let n=0; while(n<k.max&&b>=k.c){n++;b-=k.c} if(n) out.k[k.key]=n});
   const addW=id=>{const c=wCost(id); if(wOf(id)&&b>=c){out.w.add(id);b-=c;return true} return false};
   const addA=k=>{if(b>=ARM[k].cost){out.a=k;b-=ARM[k].cost;return true} return false};
-  if(d.mode==='pistol'){ addA('light'); buyK('must'); buyK('if'); return out; }
-  if(d.mode==='eco'){ buyK('must'); return out; }
-  if(d.mode==='half'){ if(!x.P&&!x.got) addW('spectre')||addW('sheriff'); if(x.A!=='heavy') addA('light'); buyK('must'); buyK('if'); return out; }
-  if(!hasGun){ if(r&&r.get!=null) out.ask=r.get; else if(!addW(L.rifle)&&!addW('vandal')&&d.mode==='last') addW('spectre')||addW('sheriff'); }
+  if(D.mode==='pistol'){ addA('light'); buyK('must'); buyK('if'); return out; }
+  if(D.mode==='eco'){ buyK('must'); return out; }
+  if(D.mode==='half'){ if(!x.P) addW('spectre')||addW('sheriff'); if(x.A!=='heavy') addA('light'); buyK('must'); buyK('if'); return out; }
+  if(!isRifle(x.P)){ if(!addW(rifle)&&!addW('vandal')&&D.mode==='last') addW('spectre')||addW('sheriff'); }
   if(x.A!=='heavy') addA('heavy')||addA('light');
-  buyK('must');
-  if(r&&r.give.length){ const already=x.give.length, more=Math.max(0,r.give.length-already); b-=more*RP(); out.give=r.give; }
-  buyK('if');
+  buyK('must'); buyK('if');
   return out;
 }
 
-/* ===== 狀態 ===== */
-let R=emptyRoom(), dirty=0, pushT=null, busy=0, tab=null, tabRound=0, seen=null;
-const cur=()=>curRound(R);
-const mine=()=>L.me==null?null:R.seats[L.me];
-
-function onRemote(room){
-  if(!room) return;
-  const oldMid=R.mid, mySeat=L.me!=null?R.seats[L.me]:null;
-  if(room.v===R.v&&room.mid===R.mid&&!dirty) return;
-  const prev=R; R=JSON.parse(JSON.stringify(room));
-  if(dirty&&mySeat&&room.mid===oldMid) R.seats[L.me]=mySeat; else dirty=0;
-  notify(prev,R); render();
-}
-function editMine(fn){ if(L.me==null) return openWho(); const s=JSON.parse(JSON.stringify(R.seats[L.me])); fn(s); s.kc=kcOf(s); R.seats[L.me]=s; dirty++; render(); clearTimeout(pushT); pushT=setTimeout(push,500); }
-function push(){ if(L.me==null) return; const n=dirty; busy++; syncLbl();
-  SYNC.send({op:'seat',i:L.me,mid:R.mid,data:R.seats[L.me]}).then(res=>{ busy--; if(dirty===n) dirty=0; if(!res.ok&&res.why==='stale') dirty=0; onRemote(res.room); syncLbl(); }); }
-async function op(o){ busy++; syncLbl(); const res=await SYNC.send({...o,mid:R.mid,by:L.me}); busy--; onRemote(res.room); syncLbl(); return res; }
-const syncLbl=()=>{ const e=$('sync'); e.textContent=busy?'同步中…':SYNC.label; e.classList.toggle('busy',!!busy); };
-
-/* 提醒：別人記了局、復原、支援請求的回覆 */
-let toastT=null;
-function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),3200); }
-function notify(a,b){
-  if(!seen){ seen=1; return; }
-  if(b.mid!==a.mid){ if(b.last?.by!==L.me) toast(pname(b,b.last?.by)+' 開了新比賽'); return; }
-  if(b.last&&(!a.last||b.last.t!==a.last.t)&&b.last.by!==L.me){
-    if(b.last.k==='end'){ const e=b.ev[b.last.r]; if(e) toast(pname(b,b.last.by)+' 記了第 '+b.last.r+' 局：'+(e.win?'贏':'輸')+(e.plant?'、有下包':'')); }
-    if(b.last.k==='undo') toast(pname(b,b.last.by)+' 復原了第 '+b.last.r+' 局');
-  }
-  for(const q of b.reqs){ const o=a.reqs.find(z=>z.id===q.id);
-    if(q.from===L.me&&o&&o.st!==q.st){ if(q.st==='ok') toast('✓ '+pname(b,q.to)+' 答應幫你買 '+wName(q.w)+'，等他丟槍'); if(q.st==='no') toast(pname(b,q.to)+' 沒辦法幫你買'); if(q.st==='cancel'&&q.by!==L.me) toast(pname(b,q.to)+' 取消了幫你買槍'); }
-    if(q.to===L.me&&o&&o.st!==q.st&&q.st==='cancel'&&q.by!==L.me) toast(pname(b,q.from)+' 取消了請求');
-  }
-}
-
 /* ===== 畫面 ===== */
-let X=[], D=null, SG=null;
+let X=null, D=null, SG=null;
 function render(){
-  const c=cur();
-  X=R.seats.map((s,i)=>money(R,i,c)); D=decide(R,X,c);
+  const c=cur(); X=money(c); D=decide(X,c); SG=suggest(X,D);
   $('rnd').textContent=c;
-  const sd=sideOf(R,c); $('side').textContent=(c>=25?'延長・':'')+(sd==='atk'?'進攻':'防守'); $('side').title=c<=12?'上半場':c<=24?'下半場':'延長賽'; $('side').className='side '+sd;
-  let us=0,th=0; for(let r=1;r<c;r++) R.ev[r].win?us++:th++; $('score').textContent=us+':'+th;
-  const st=streakBefore(R,c); $('streak').textContent=st?'連輸 '+st:'';
-  // 最後一局記錄（全隊都看得到，誰都能復原）
-  const le=R.ev[c-1];
-  $('evbar').innerHTML=le?`<span class="t">第 ${c-1} 局：<b class="${le.win?'w':'l'}">${le.win?'贏':'輸'}</b>${le.plant?'・有下包':''}<span class="dim">　${esc(pname(R,le.by))} 記的</span></span><button id="undoBtn">↶ 復原</button>`
-    :`<span class="t dim">比賽開始：上半場我們先${R.side0==='atk'?'進攻':'防守'}（⋯ 可開新比賽）</span>`;
-  // 口令
-  $('callT').textContent=D.call;
-  const drops=[]; if(D.dr) D.dr.forEach((x,i)=>x.give.forEach(j=>drops.push(pname(R,i)+'→'+pname(R,j))));
-  $('callW').textContent=D.why+(drops.length?'　建議幫買：'+drops.join('、'):'');
+  const sd=sideOf(c); $('side').textContent=(c>=25?'延長・':'')+(sd==='atk'?'進攻':'防守'); $('side').className='side '+sd;
+  let us=0,th=0; for(let r=1;r<c;r++) S.ev[r].win?us++:th++; $('score').textContent=us+':'+th;
+  $('streak').textContent=X.st&&c!==13&&c<25?'連輸 '+X.st:'';
+  $('undo').disabled=!H.length;
+  const a=agentOf(S.agent);
+  $('myAv').className='av'+(a?'':' empty'); $('myAv').innerHTML=a?`<img src="${esc(a.icon)}" alt="">`:'角色';
+  $('myLeft').textContent=f(X.left); $('myLeft').style.color=X.left<0?'#ff8a94':'';
+  $('myStart').textContent=f(X.start);
+  $('callT').textContent=D.call; $('callW').textContent=D.why;
   $('call').className='call '+({eco:'eco',half:'half',last:'last'}[D.mode]||'');
-  renderMe(c); renderMates(c); renderReq(c);
-  if($('endSheet').classList.contains('show')) endCheck();
+  drawShop(); drawArm(); drawKit(); drawPred(c);
+  save();
 }
-function tagsOf(x,c){
-  const t=[], s=x.s, kc0=s.kc?.[0]||0, rp=RP();
-  if(R.reqs.some(q=>q.r===c&&q.from===x.i&&q.st==='wait')) t.push(['help','求助中']);
-  const gun=isRifle(x.nowP)||!!x.got;
-  if(gun) t.push(['','有槍']);
-  else if(D.mode!=='eco'&&D.mode!=='pistol'&&x.left<rp+(x.nowA?0:ARM.heavy.cost)) t.push(['need','要槍']);
-  const spare=x.left-(gun?0:rp)-(x.nowA?0:ARM.heavy.cost)-Math.max(0,kc0-0);
-  if(D.mode!=='pistol'&&spare>=rp) t.push(['help','可以幫']);
-  return t;
+function itemBtn(attrs,cls,name,price,badge){
+  return `<button class="it ${cls}" ${attrs}>${badge?`<span class="bd">${badge}</span>`:''}<span class="n">${esc(name)}</span><span class="p num">${price}</span></button>`;
 }
-function renderMe(c){
-  const s=mine();
-  if(!s){ $('myAv').className='av empty'; $('myAv').textContent='?'; $('myNm').textContent='點這裡選你是哪一位'; $('myLeft').textContent='—'; $('myStart').textContent='—';
-    $('tabs').innerHTML=''; $('items').innerHTML='<div class="hint">先按上面的頭像，選你是哪一位、玩哪個角色。</div>'; $('cartTxt').textContent=''; $('aliveBar').hidden=true; return; }
-  const x=X[L.me], a=agentOf(s.agent); SG=suggest(x,D);
-  $('myAv').className='av'+(a?'':' empty'); $('myAv').innerHTML=a?`<img src="${esc(a.icon)}" alt="">`:'選角色';
-  const pd=s.rd[c-1]||{}, askAlive=c>1&&c!==13;
-  $('myNm').innerHTML=esc(pname(R,L.me))+tagsOf(x,c).map(([k,v])=>`<span class="tag ${k}">${v}</span>`).join('')
-    +(askAlive&&pd.alive!==undefined?`<span class="chip ${pd.alive?'alive':''}" id="aliveChip">上局${pd.alive?'活著':'死了'} ✎</span>`:'');
-  $('myLeft').textContent=f(x.left); $('myLeft').style.color=x.left<0?'#ff8a94':'';
-  $('myStart').textContent=f(x.start);
-  // 上一局活下來了嗎
-  const ab=$('aliveBar');
-  if(askAlive&&pd.alive===undefined){ ab.hidden=false; ab.innerHTML=`<span>第 ${c-1} 局你活下來了嗎？</span><button class="y" data-alive="1">我活著</button><button data-alive="0">沒有</button>`; } else ab.hidden=true;
-  // 分頁
-  if(tabRound!==c||!tab){ tabRound=c; tab=autoTab(); }
-  const d=x.d, inCat=cat=>cat==='armor'?!!d.a:cat==='kit'?Object.values(d.k||{}).some(n=>n>0):(W.some(w=>w.cat===cat&&(w.id===d.p||w.id===d.s)));
-  const sugCat=cat=>cat==='armor'?!!SG.a&&d.a!==SG.a:cat==='kit'?Object.keys(SG.k).some(k=>(d.k?.[k]||0)<SG.k[k]):[...SG.w].some(id=>wOf(id)?.cat===cat&&d.p!==id&&d.s!==id);
-  $('tabs').innerHTML=CATS.map(([k,v])=>`<button data-tab="${k}" class="${k===tab?'on':''} ${sugCat(k)?'sug':''} ${inCat(k)?'has':''}">${v}</button>`).join('');
-  // 品項（正在輸入價格時先不要重畫）
-  if(!document.activeElement?.closest?.('#items')) drawItems(x);
-  // 已買
-  const parts=[];
-  if(d.p) parts.push(`<b>${esc(wName(d.p))}</b> ${f(wCost(d.p))}`); if(d.s) parts.push(`<b>${esc(wName(d.s))}</b> ${f(wCost(d.s))}`);
-  if(d.a) parts.push(`<b>${esc(ARM[d.a].tw)}</b> ${f(ARM[d.a].cost)}`);
-  const kit=kitFor(s.agent); for(const k in d.k||{}) if(d.k[k]){ const z=kit.find(q=>q.key===k); if(z) parts.push(`<b>${k}×${d.k[k]}</b> ${f(z.c*d.k[k])}`); }
-  x.give.forEach(q=>parts.push(`<b>幫 ${esc(pname(R,q.from))} 買${esc(wName(q.w))}</b> ${f(q.c)}`));
-  if(x.got) parts.push(`<b>${esc(pname(R,x.got.to))} 會丟${esc(wName(x.got.w))}給你</b>`);
-  if(!d.p&&x.P) parts.push(`留著 <b>${esc(wName(x.P))}</b>`);
-  if(!d.a&&x.A) parts.push(`留著 <b>${esc(ARM[x.A].tw)}</b>`);
-  $('cartTxt').innerHTML=parts.length?parts.join('・'):'<span>還沒買東西。點下面的品項就會扣錢，再點一次取消。</span>';
-  $('clearBtn').hidden=!(d.p||d.s||d.a||Object.values(d.k||{}).some(n=>n));
-  const wait=R.reqs.find(q=>q.r===c&&q.from===L.me&&q.st==='wait');
-  const hb=$('helpBtn'); hb.textContent=wait?'等 '+pname(R,wait.to)+'… 取消':x.got?'✓ 有人幫買':'🙋 請求支援';
-  hb.classList.toggle('sug',SG.ask!=null&&!wait); hb.disabled=!!x.got&&!wait;
+function drawShop(){
+  const d=X.d, cols=COLS.map(([h,cats])=>W.filter(w=>cats.includes(w.cat)).sort((p,q)=>cats.indexOf(p.cat)-cats.indexOf(q.cat)||p.cost-q.cost));
+  const rows=Math.max(...cols.map(c=>c.length));
+  const shop=$('shop'); shop.style.gridTemplateRows=`14px repeat(${rows},minmax(30px,1fr))`;
+  let h='';
+  cols.forEach((list,ci)=>{
+    h+=`<div class="hd" style="grid-column:${ci+1};grid-row:1">${COLS[ci][0]}</div>`;
+    list.forEach((w,ri)=>{ const slot=w.cat==='side'?'s':'p', on=d[slot]===w.id, refund=d[slot]?wCost(d[slot]):0, can=on||X.left+refund>=w.cost, held=X.P===w.id&&!d.p;
+      h+=`<div style="grid-column:${ci+1};grid-row:${ri+2};min-height:0">`+itemBtn(`data-w="${w.id}"`,`${on?'on':''} ${SG.w.has(w.id)?'sug':''} ${can?'':'no'}`,w.tw,w.cost?f(w.cost):'免費',held?'手上有':'')+'</div>'; });
+  });
+  shop.innerHTML=h;
 }
-function autoTab(){ const x=X[L.me]; if(!x) return 'rifle';
-  if(D?.mode==='eco') return 'kit';
-  for(const id of SG?.w||[]) return wOf(id).cat;
-  if(SG?.a&&!x.d.a) return 'armor';
-  if(Object.keys(SG?.k||{}).length) return 'kit';
-  return isRifle(x.P)?'kit':'rifle'; }
-function drawItems(x){
-  const d=x.d, s=x.s;
-  if(tab==='kit'){
-    const kit=kitFor(s.agent);
-    $('items').innerHTML=!s.agent?'<div class="hint">先選角色才有技能可以買（按上面的頭像）。</div>':kit.length?kit.map(k=>{ const n=d.k?.[k.key]||0, sg=SG.k[k.key]||0;
-      return `<div class="krow ${n?'on':sg?'sug':''}"><img src="${esc(k.icon||'')}" alt=""><div class="kn"><b>${k.key}</b> ${esc(k.tw)}<small class="${sg>n?'g':''}">${sg>n?'✓ 建議買 '+sg+' 個':'最多 '+k.max+' 個'}</small></div>
-        <input type="number" inputmode="numeric" min="0" step="50" value="${k.c}" data-kc="${k.key}" aria-label="價格">
-        <button class="mode ${k.m}" data-km="${k.key}">${{must:'一定買',if:'有錢<br>才買',no:'不買'}[k.m]}</button>
-        <div class="step"><button data-kn="${k.key}" data-d="-1" aria-label="少買一個">−</button><b class="num">${n}</b><button data-kn="${k.key}" data-d="1" aria-label="多買一個">+</button></div></div>`}).join('')
-      +'<div class="hint">「一定買」存錢局也會建議；「有錢才買」只在錢夠時建議。價格跟遊戲不同就直接改，會記住。</div>'
-      :'<div class="hint">這個角色沒有要花錢的技能。</div>';
-    return;
-  }
-  if(tab==='armor'){
-    $('items').innerHTML=Object.entries(ARM).map(([k,v])=>{ const on=d.a===k, held=!d.a&&x.A===k, can=on||x.left+(d.a?ARM[d.a].cost:0)>=v.cost;
-      return `<button class="it ${on?'on':''} ${SG.a===k?'sug':''} ${can?'':'no'}" data-a="${k}">${held?'<span class="bd">活下來留著的</span>':''}<span>${esc(v.tw)}</span><span class="pr num">${f(v.cost)}</span></button>`}).join('')
-      +'<div class="hint">活下來的甲會保留剩下的點數；重買要付全價。</div>';
-    return;
-  }
-  const list=W.filter(w=>w.cat===tab);
-  $('items').innerHTML=list.map(w=>{ const slot=w.cat==='side'?'s':'p', on=d[slot]===w.id, refund=d[slot]?wCost(d[slot]):0, can=on||x.left+refund>=w.cost;
-    const held=x.P===w.id&&!d.p, gift=x.got&&x.got.w===w.id;
-    return `<button class="it ${on?'on':''} ${SG.w.has(w.id)?'sug':''} ${can?'':'no'}" data-w="${w.id}">${held?'<span class="bd">手上有</span>':gift?'<span class="bd">隊友會丟</span>':''}<span>${esc(w.tw)}</span><span class="pr num">${w.cost?f(w.cost):'免費'}</span></button>`}).join('');
+function drawArm(){
+  const d=X.d;
+  $('arm').innerHTML=Object.entries(ARM).map(([k,v])=>{ const on=d.a===k, can=on||X.left+(d.a?ARM[d.a].cost:0)>=v.cost, held=!d.a&&X.A===k;
+    return itemBtn(`data-a="${k}"`,`${on?'on':''} ${SG.a===k?'sug':''} ${can?'':'no'}`,v.tw,f(v.cost),held?'活下來的':''); }).join('');
 }
-function renderMates(c){
-  const ids=[0,1,2,3,4].filter(i=>i!==L.me).slice(0,4);
-  $('mates').innerHTML=ids.map(i=>{ const x=X[i], a=agentOf(x.s.agent), t=tagsOf(x,c), ask=R.reqs.some(q=>q.r===c&&q.from===i&&q.to===L.me&&q.st==='wait');
-    return `<button class="mate ${ask?'ask':''}" data-mate="${i}"><span class="av ${a?'':'empty'}">${a?`<img src="${esc(a.icon)}" alt="">`:(i+1)}</span>
-      <span><span class="n" style="display:block">${esc(pname(R,i))}</span><span class="c"><span class="num">${f(x.left)}</span>${t.slice(0,2).map(([k,v])=>`<span class="tag ${k}">${v}</span>`).join('')}</span></span></button>`}).join('');
+function drawKit(){
+  const kit=kitOf(), d=X.d, el=$('kit');
+  el.style.setProperty('--n',Math.max(1,kit.length));
+  if(!S.agent){ el.innerHTML=`<button class="it" id="pickAg" style="grid-column:1/-1"><span class="n">選角色後這裡會出現技能</span><span class="p">點我選角色</span></button>`; return; }
+  el.innerHTML=(kit.length?kit.map(k=>{ const n=d.k?.[k.key]||0, sg=SG.k[k.key]||0, can=n>0||X.left>=k.c;
+      const name=(k.key==='★'?'':k.key+' ')+k.tw;
+      return itemBtn(`data-k="${esc(k.key)}"`,`${n?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,`${n}/${k.max}・${f(k.c)}`,sg>n?'建議 '+sg:''); }).join('')
+    :`<div class="it" style="grid-column:1/-1;opacity:.6"><span class="n">這個角色沒有要花錢的技能</span></div>`)
+    +`<button class="gear" id="kitGear" aria-label="技能設定">⚙</button>`;
 }
-function renderReq(c){
-  const q=R.reqs.find(q=>q.r===c&&q.to===L.me&&q.st==='wait'); const bar=$('reqbar');
-  if(!q||L.me==null){ bar.classList.remove('show'); return; }
-  const x=X[L.me];
-  bar.innerHTML=`<div class="in"><div class="q">🙋 ${esc(pname(R,q.from))} 想請你幫買一把${esc(wName(q.w))}</div><div class="s">${f(q.c)}・你現在剩 ${f(x.left)}${x.left<q.c?'（不夠）':''}</div>
-    <div class="b"><button class="yes" data-ans="ok" data-id="${q.id}" ${x.left<q.c?'disabled':''}>幫他買（扣我 ${f(q.c)}）</button><button data-ans="no" data-id="${q.id}">不要</button></div></div>`;
-  bar.classList.add('show');
+function drawPred(c){
+  const L=X.left, el=$('pred');
+  if(c===12||c===24){ el.innerHTML=`<span>打完這局錢會重置${c===12?'成 800':''}</span>`; return; }
+  if(c>=25){ el.innerHTML='<span>延長賽：下局一樣 5,000</span>'; return; }
+  const lose=clamp(L+LB[Math.min(X.st+1,3)-1]), loseA=clamp(L+1000), win=clamp(L+3000);
+  el.innerHTML=`<span>輸了下局 <b class="num">${f(lose)}</b>（活著 ${f(loseA)}）</span><span>贏了 <b class="num">${f(win)}</b></span>`;
 }
 
-/* ===== 操作：買東西 ===== */
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]'); if(!b) return; tab=b.dataset.tab; render();});
-$('items').addEventListener('click',e=>{
-  const s=mine(); if(!s) return; const c=cur(), x=X[L.me];
-  const wb=e.target.closest('[data-w]'), ab=e.target.closest('[data-a]'), kb=e.target.closest('[data-kn]'), mb=e.target.closest('[data-km]');
-  if(wb){ const w=wOf(wb.dataset.w), slot=w.cat==='side'?'s':'p', d=x.d;
-    if(d[slot]===w.id) return editMine(s=>{const dd=s.rd[c]={...(s.rd[c]||{})}; dd[slot]=null; dd.sp=costOf(dd,s.agent)});
-    if(x.left+(d[slot]?wCost(d[slot]):0)<w.cost) return toast('錢不夠買'+w.tw);
-    if(slot==='p') {L.rifle=isRifle(w.id)&&w.cat==='rifle'?w.id:L.rifle; saveL();}
-    return editMine(s=>{const dd=s.rd[c]={...(s.rd[c]||{})}; dd[slot]=w.id; dd.sp=costOf(dd,s.agent)}); }
-  if(ab){ const k=ab.dataset.a, d=x.d;
-    if(d.a===k) return editMine(s=>{const dd=s.rd[c]={...(s.rd[c]||{})}; dd.a=null; dd.sp=costOf(dd,s.agent)});
-    if(x.left+(d.a?ARM[d.a].cost:0)<ARM[k].cost) return toast('錢不夠買'+ARM[k].tw);
-    return editMine(s=>{const dd=s.rd[c]={...(s.rd[c]||{})}; dd.a=k; dd.sp=costOf(dd,s.agent)}); }
-  if(kb){ const key=kb.dataset.kn, dl=+kb.dataset.d, k=kitFor(s.agent).find(z=>z.key===key), n=x.d.k?.[key]||0, nn=Math.max(0,Math.min(k.max,n+dl));
-    if(nn===n) return; if(dl>0&&x.left<k.c) return toast('錢不夠');
-    return editMine(s=>{const dd=s.rd[c]={...(s.rd[c]||{})}; dd.k={...(dd.k||{}),[key]:nn}; dd.sp=costOf(dd,s.agent)}); }
-  if(mb){ const key=mb.dataset.km, p=L.kit[s.agent][key]; p.m={must:'if',if:'no',no:'must'}[p.m]||'must'; saveL(); editMine(()=>{}); }
-});
-$('items').addEventListener('change',e=>{const inp=e.target.closest('[data-kc]'); if(!inp) return; const s=mine(), c=cur();
-  L.kit[s.agent][inp.dataset.kc].c=Math.max(0,Math.min(2000,Math.round(+inp.value||0))); saveL(); inp.blur();
-  editMine(s=>{ if(s.rd[c]) s.rd[c].sp=costOf(s.rd[c],s.agent); });});
-$('clearBtn').onclick=()=>{const c=cur(); editMine(s=>{const dd=s.rd[c]={...(s.rd[c]||{})}; dd.p=null;dd.s=null;dd.a=null;dd.k={};dd.sp=0});};
-document.querySelector('.kill').addEventListener('click',e=>{const b=e.target.closest('[data-adj]'); if(!b) return; const c=cur(), v=+b.dataset.adj;
-  editMine(s=>{const dd=s.rd[c]={...(s.rd[c]||{})}; dd.adj=(dd.adj||0)+v;}); toast(v>0?'+200（擊殺）':'−200');});
-$('me').addEventListener('click',e=>{
-  const al=e.target.closest('[data-alive]'); if(al){ const c=cur(); editMine(s=>{s.rd[c-1]={...(s.rd[c-1]||{}),alive:al.dataset.alive==='1'}}); return; }
-  if(e.target.closest('#aliveChip')){ e.stopPropagation(); const c=cur(); editMine(s=>{const d=s.rd[c-1]={...(s.rd[c-1]||{})}; d.alive=!d.alive}); return; }
-},true);
+/* ===== 買東西 ===== */
+function setCart(fn){ snap(); const c=cur(); const d=S.rd[c]={...(S.rd[c]||{})}; fn(d); d.sp=costOf(d); render(); }
+let toastT=null;
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2600); }
+$('shop').addEventListener('click',e=>{ const b=e.target.closest('[data-w]'); if(!b) return;
+  const w=wOf(b.dataset.w), slot=w.cat==='side'?'s':'p', d=X.d;
+  if(d[slot]===w.id) return setCart(d=>{d[slot]=null});
+  if(X.left+(d[slot]?wCost(d[slot]):0)<w.cost) return toast('錢不夠買'+w.tw);
+  if(w.cat==='rifle'&&isRifle(w.id)) rifle=w.id;
+  setCart(d=>{d[slot]=w.id}); });
+$('arm').addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const k=b.dataset.a, d=X.d;
+  if(d.a===k) return setCart(d=>{d.a=null});
+  if(X.left+(d.a?ARM[d.a].cost:0)<ARM[k].cost) return toast('錢不夠買'+ARM[k].tw);
+  setCart(d=>{d.a=k}); });
+$('kit').addEventListener('click',e=>{
+  if(e.target.closest('#pickAg')) return openAg();
+  if(e.target.closest('#kitGear')) return openKit();
+  const b=e.target.closest('[data-k]'); if(!b) return; const key=b.dataset.k, k=kitOf().find(z=>z.key===key), n=X.d.k?.[key]||0;
+  if(n>=k.max) return setCart(d=>{d.k={...(d.k||{}),[key]:0}});
+  if(X.left<k.c) return n?setCart(d=>{d.k={...(d.k||{}),[key]:0}}):toast('錢不夠');
+  setCart(d=>{d.k={...(d.k||{}),[key]:n+1}}); });
+document.querySelector('.kill').addEventListener('click',e=>{const b=e.target.closest('[data-adj]'); if(!b) return; const v=+b.dataset.adj;
+  snap(); const c=cur(); const d=S.rd[c]={...(S.rd[c]||{})}; d.adj=(d.adj||0)+v; render(); toast(v>0?'+200（擊殺）':'−200');});
+$('undo').onclick=()=>{ if(!H.length) return; S=JSON.parse(H.pop()); render(); toast('已復原上一步'); };
 
-/* 改錢（數字鍵盤） */
+/* 改錢 */
 let padStr='', padFresh=true;
 $('pad').innerHTML=['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
-$('myMoney').onclick=e=>{ if(e.target.closest('#aliveChip')) return; if(!mine()) return openWho(); padStr=String(Math.max(0,X[L.me].left)); padFresh=true; $('padVal').textContent=f(+padStr); show('padSheet'); };
+$('myMoney').onclick=()=>{ padStr=String(Math.max(0,X.left)); padFresh=true; $('padVal').textContent=f(+padStr); show('padSheet'); };
 $('pad').addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k; if(!k) return;
   if(k==='⌫') padStr=padStr.slice(0,-1); else { if(padFresh) padStr=''; padStr=(padStr+k).replace(/^0+(?=\d)/,''); if(+padStr>9000) padStr='9000'; }
   padFresh=false; $('padVal').textContent=f(+padStr||0);});
-$('padGo').onclick=()=>{ const c=cur(), diff=(+padStr||0)-X[L.me].left; editMine(s=>{const dd=s.rd[c]={...(s.rd[c]||{})}; dd.adj=(dd.adj||0)+diff;}); hide('padSheet'); };
+$('padGo').onclick=()=>{ const diff=(+padStr||0)-X.left; snap(); const c=cur(); const d=S.rd[c]={...(S.rd[c]||{})}; d.adj=(d.adj||0)+diff; hide('padSheet'); render(); };
 
-/* 我是誰 */
-let whoSeat=0, whoAgent=null;
-function openWho(){ whoSeat=L.me??0; $('nameIn').value=R.seats[whoSeat].name||''; drawWho(); show('whoSheet'); }
-function drawWho(){
-  const s=R.seats[whoSeat]; whoAgent=whoAgent===undefined?s.agent:whoAgent;
-  $('seats').innerHTML=R.seats.map((z,i)=>{const a=agentOf(z.agent); return `<button data-seat="${i}" class="${i===whoSeat?'on':''}"><span class="av ${a?'':'empty'}">${a?`<img src="${esc(a.icon)}" alt="">`:(i+1)}</span>${esc(z.name||('第 '+(i+1)+' 位'))}</button>`}).join('');
-  const used=R.seats.map((z,i)=>i===whoSeat?null:z.agent);
-  $('agrid').innerHTML=AG.length?AG.map(a=>`<button data-id="${a.id}" class="${a.id===whoAgent?'on':''} ${used.includes(a.id)?'used':''}"><img src="${esc(a.icon)}" alt="">${esc(a.tw)}</button>`).join(''):'<div class="sub">角色資料載入中…（需要網路）</div>';
-}
-$('seats').addEventListener('click',e=>{const b=e.target.closest('[data-seat]'); if(!b) return; whoSeat=+b.dataset.seat; whoAgent=R.seats[whoSeat].agent; $('nameIn').value=R.seats[whoSeat].name||''; drawWho();});
-$('agrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]'); if(!b) return; if(b.classList.contains('used')) return toast('這個角色隊友選了'); whoAgent=whoAgent===b.dataset.id?null:b.dataset.id; drawWho();});
-$('whoGo').onclick=()=>{ const name=$('nameIn').value.trim().slice(0,8);
-  if(L.me!==whoSeat){ L.me=whoSeat; dirty=0; tab=null; saveL(); }
-  editMine(s=>{s.name=name; s.agent=whoAgent;}); hide('whoSheet'); };
-$('myAv').onclick=()=>{ whoAgent=undefined; openWho(); };
+/* 角色 */
+function openAg(){ $('agrid').innerHTML=AG.length?AG.map(a=>`<button data-id="${a.id}" class="${a.id===S.agent?'on':''}"><img src="${esc(a.icon)}" alt="">${esc(a.tw)}</button>`).join(''):'<div class="sub">角色資料載入中…（需要網路）</div>'; show('agSheet'); }
+$('agrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]'); if(!b) return; snap(); S.agent=b.dataset.id; const c=cur(); if(S.rd[c]?.k){ S.rd[c].k={}; S.rd[c].sp=costOf(S.rd[c]); } hide('agSheet'); render();});
+$('myAv').onclick=openAg;
 
-/* 隊友小卡 → 詳細 */
-let mateFor=0;
-$('mates').addEventListener('click',e=>{const b=e.target.closest('[data-mate]'); if(!b) return; mateFor=+b.dataset.mate; drawMate(); show('mateSheet');});
-function drawMate(){
-  const x=X[mateFor], c=cur(), a=agentOf(x.s.agent), d=x.d;
-  $('mateTitle').textContent=pname(R,mateFor)+(a&&x.s.name?'（'+a.tw+'）':'');
-  $('mateSub').innerHTML=tagsOf(x,c).map(([k,v])=>`<span class="tag ${k}">${v}</span>`).join(' ')||'&nbsp;';
-  const rows=[['這局開始',f(x.start)],['剩',f(x.left)]];
-  const items=[]; if(d.p) items.push(wName(d.p)); else if(x.P) items.push(wName(x.P)+'（留著）'); if(x.got) items.push(wName(x.got.w)+'（'+pname(R,x.got.to)+' 幫買）');
-  if(d.s) items.push(wName(d.s)); if(d.a) items.push(ARM[d.a].tw); else if(x.A) items.push(ARM[x.A].tw+'（留著）');
-  for(const k in d.k||{}) if(d.k[k]) items.push(k+'×'+d.k[k]); x.give.forEach(q=>items.push('幫 '+pname(R,q.from)+' 買'+wName(q.w)));
-  rows.push(['買了',items.join('、')||'還沒買']);
-  $('mateBody').innerHTML=rows.map(([k,v])=>`<div class="rowline"><span class="dim">${k}</span><b class="num" style="text-align:right">${esc(v)}</b></div>`).join('');
-  $('mateAsk').disabled=L.me==null||!!X[L.me].got;
+/* 技能設定 */
+function openKit(){ if(!S.agent) return openAg(); $('kitTitle').textContent=(agentOf(S.agent)?.tw||'')+' 的技能'; drawKitSet(); show('kitSheet'); }
+function drawKitSet(){
+  const a=agentOf(S.agent); if(!a) return; const k=K[a.id]||(K[a.id]={});
+  $('kitList').innerHTML=a.ab.map(x=>{ const p=k[x.key]||(k[x.key]={c:x.cost,max:x.max,m:'if'}); if(p.max==null) p.max=x.max;
+    return `<div class="krow"><img src="${esc(x.icon||'')}" alt=""><div><b>${x.key==='★'?'':x.key+' '}${esc(x.tw)}</b><br><small>每局最多買</small></div>
+      <input type="number" inputmode="numeric" min="0" step="50" value="${p.c}" data-kc="${esc(x.key)}" aria-label="價格">
+      <div class="step"><button data-kx="${esc(x.key)}" data-d="-1" aria-label="少一個">−</button><b class="num">${p.max}</b><button data-kx="${esc(x.key)}" data-d="1" aria-label="多一個">+</button></div>
+      <div class="mode">${[['must','一定買'],['if','有錢才買'],['no','不買']].map(([m,t])=>`<button data-km="${esc(x.key)}" data-m="${m}" class="${m} ${p.m===m?'on':''}">${t}</button>`).join('')}</div></div>`}).join('')
+    ||'<div class="sub">這個角色沒有要花錢的技能。</div>';
 }
-$('mateAsk').onclick=()=>{ hide('mateSheet'); openHelp(mateFor); };
-$('mateAs').onclick=()=>{ L.me=mateFor; dirty=0; tab=null; saveL(); hide('mateSheet'); render(); toast('現在你是 '+pname(R,L.me)); };
+$('kitList').addEventListener('click',e=>{ const a=agentOf(S.agent), k=K[a.id];
+  const x=e.target.closest('[data-kx]'); if(x){ const p=k[x.dataset.kx]; p.max=Math.max(0,Math.min(8,p.max+(+x.dataset.d))); fixCart(); drawKitSet(); render(); return; }
+  const m=e.target.closest('[data-km]'); if(m){ k[m.dataset.km].m=m.dataset.m; drawKitSet(); render(); } });
+$('kitList').addEventListener('change',e=>{ const inp=e.target.closest('[data-kc]'); if(!inp) return; const a=agentOf(S.agent);
+  K[a.id][inp.dataset.kc].c=Math.max(0,Math.min(2000,Math.round(+inp.value||0))); fixCart(); render(); });
+function fixCart(){ const c=cur(), d=S.rd[c]; if(!d) return; const kit=kitOf(); for(const key in d.k||{}){const z=kit.find(q=>q.key===key); d.k[key]=z?Math.min(d.k[key],z.max):0;} d.sp=costOf(d); }
 
-/* 請求支援 */
-let helpTo=null, helpW=null;
-function openHelp(pre){
-  if(L.me==null) return openWho(); const c=cur();
-  const wait=R.reqs.find(q=>q.r===c&&q.from===L.me&&q.st==='wait');
-  if(wait){ op({op:'ans',id:wait.id,st:'cancel'}); toast('已取消請求'); return; }
-  const sug=SG?.ask; helpTo=pre??sug??null; helpW=wOf(L.rifle)?L.rifle:'vandal'; drawHelp(); $('helpErr').textContent=''; show('helpSheet');
-}
-function drawHelp(){
-  const ids=[0,1,2,3,4].filter(i=>i!==L.me);
-  $('helpList').innerHTML=ids.map(i=>{const x=X[i], a=agentOf(x.s.agent), t=tagsOf(x,cur()), sug=SG?.ask===i;
-    return `<button data-to="${i}" class="${helpTo===i?'on':''}"><span class="av ${a?'':'empty'}">${a?`<img src="${esc(a.icon)}" alt="">`:(i+1)}</span><span class="x">${esc(pname(R,i))}${sug?' <span class="tag help">✓ 建議找他</span>':''}<br><small class="dim">剩 ${f(x.left)}</small></span>${t.map(([k,v])=>`<span class="tag ${k}">${v}</span>`).join('')}</button>`}).join('');
-  const guns=W.filter(w=>w.cat==='rifle'||w.id==='spectre'||w.id==='operator'||w.id==='judge').sort((a,b)=>b.cost-a.cost);
-  $('gunRow').innerHTML=guns.map(w=>`<button data-gw="${w.id}" class="${helpW===w.id?'on':''}">${esc(w.tw)}<br><small class="num">${f(w.cost)}</small></button>`).join('');
-}
-$('helpList').addEventListener('click',e=>{const b=e.target.closest('[data-to]'); if(!b) return; helpTo=+b.dataset.to; drawHelp();});
-$('gunRow').addEventListener('click',e=>{const b=e.target.closest('[data-gw]'); if(!b) return; helpW=b.dataset.gw; drawHelp();});
-$('helpGo').onclick=async()=>{
-  if(helpTo==null){ $('helpErr').textContent='先選要找誰'; return; }
-  const c=cur(), q={id:Math.random().toString(36).slice(2,9),r:c,from:L.me,to:helpTo,w:helpW,c:wCost(helpW)};
-  hide('helpSheet'); await op({op:'req',q}); toast('已送出，等 '+pname(R,helpTo)+' 回覆');
-};
-$('helpBtn').onclick=()=>openHelp();
-$('reqbar').addEventListener('click',async e=>{const b=e.target.closest('[data-ans]'); if(!b) return; const q=R.reqs.find(z=>z.id===b.dataset.id); b.disabled=true;
-  const res=await op({op:'ans',id:b.dataset.id,st:b.dataset.ans});
-  if(res.ok&&b.dataset.ans==='ok') toast('記得丟一把'+wName(q.w)+'給 '+pname(R,q.from)+'（已從你的錢扣掉）');
-  else if(!res.ok) toast('這個請求已經取消了');});
-
-/* ===== 記錄這局（一個人記，全隊同步；兩人同時按只算第一個） ===== */
-let endWin=false, endPlant=null, endSelf=null, endR=0, endSent=false;
-function openEnd(win){ if(L.me==null) return openWho();
-  endWin=win; endR=cur(); endSent=false; const atk=sideOf(R,endR)==='atk'; endPlant=atk?null:0; endSelf=null;
-  $('endTitle').textContent='第 '+endR+' 局：'+(win?'贏了 🎉':'輸了'); $('plantBox').style.display=atk?'':'none';
-  $('endErr').textContent=''; $('endErr').className='err'; $('endGo').disabled=false; endShow(); show('endSheet'); }
+/* ===== 這局結束 ===== */
+let endWin=false, endPlant=null, endAlive=null;
+function openEnd(win){ endWin=win; const c=cur(), atk=sideOf(c)==='atk'; endPlant=atk?null:0; endAlive=null;
+  $('endTitle').textContent='第 '+c+' 局：'+(win?'贏了 🎉':'輸了'); $('plantBox').style.display=atk?'':'none'; $('endErr').textContent=''; endShow(); show('endSheet'); }
 function endShow(){
   document.querySelectorAll('#plant button').forEach(b=>b.classList.toggle('on',endPlant!==null&&+b.dataset.v===endPlant));
-  document.querySelectorAll('#selfAlive button').forEach(b=>b.classList.toggle('on',endSelf!==null&&+b.dataset.v===endSelf));
+  document.querySelectorAll('#alive button').forEach(b=>b.classList.toggle('on',endAlive!==null&&+b.dataset.v===endAlive));
 }
-function endCheck(){ if(endSent) return; if(cur()!==endR){ const e=R.ev[endR];
-  $('endErr').className='err taken'; $('endErr').innerHTML=e?`這局已經有人記了：<b>第 ${endR} 局 ${e.win?'贏':'輸'}${e.plant?'・有下包':''}</b>（${esc(pname(R,e.by))}）<br>記錯的話關掉後按上面的「↶ 復原」。`:'這局已經有人記了。'; $('endGo').disabled=true; } }
 $('plant').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; endPlant=+b.dataset.v; $('endErr').textContent=''; endShow();});
-$('selfAlive').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; endSelf=+b.dataset.v; endShow();});
-$('endGo').onclick=async()=>{
+$('alive').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; endAlive=+b.dataset.v; $('endErr').textContent=''; endShow();});
+$('endGo').onclick=()=>{
   if(endPlant===null){ $('endErr').textContent='先選有沒有下包'; return; }
-  endSent=true; $('endGo').disabled=true; $('endGo').textContent='記錄中…';
-  const res=await op({op:'end',r:endR,win:endWin,plant:!!endPlant});
-  $('endGo').textContent='記下這局';
-  if(!res.ok){ endSent=false; endCheck(); return; }
-  if(endSelf!==null){ const r=endR; editMine(s=>{s.rd[r]={...(s.rd[r]||{}),alive:!!endSelf}}); }
-  hide('endSheet'); toast('已記下第 '+endR+' 局，全隊都更新了');
+  if(endAlive===null){ $('endErr').textContent='先選你有沒有活下來'; return; }
+  snap(); const c=cur(); S.ev[c]={win:endWin,plant:!!endPlant,alive:!!endAlive};
+  hide('endSheet'); render(); toast('第 '+(c+1)+' 局開始，你有 '+f(X.start));
 };
 $('win').onclick=()=>openEnd(true);
 $('lose').onclick=()=>openEnd(false);
-$('evbar').addEventListener('click',async e=>{ if(!e.target.closest('#undoBtn')) return; const r=cur()-1; const res=await op({op:'undo',r}); toast(res.ok?'已復原第 '+r+' 局':'已經被別人復原了'); });
 
 /* 選單 */
-$('menuBtn').onclick=()=>{ $('menuSub').textContent='房間：'+roomCode+'・'+(L.me!=null?'你是 '+pname(R,L.me):'還沒選你是誰'); resetConfirm(); show('menuSheet'); };
-$('mWho').onclick=()=>{ hide('menuSheet'); whoAgent=undefined; openWho(); };
+$('menuBtn').onclick=()=>{ resetConfirm(); show('menuSheet'); };
+$('mAg').onclick=()=>{ hide('menuSheet'); openAg(); };
+$('mKit').onclick=()=>{ hide('menuSheet'); openKit(); };
 let confirmKey=null;
-function resetConfirm(){confirmKey=null; $('mAtk').innerHTML='新比賽：我們先<b>進攻</b>'; $('mDef').innerHTML='新比賽：我們先<b>防守</b>'; $('mReset').textContent='清掉所有測試資料';}
-const twice=(id,label,fn)=>()=>{ if(confirmKey!==id){ resetConfirm(); confirmKey=id; $(id).innerHTML='⚠ 再按一次確定：'+label; return; } resetConfirm(); fn(); };
-$('mAtk').onclick=twice('mAtk','新比賽（先進攻）',()=>{hide('menuSheet'); op({op:'new',side0:'atk'}).then(()=>toast('新比賽開始：先進攻'));});
-$('mDef').onclick=twice('mDef','新比賽（先防守）',()=>{hide('menuSheet'); op({op:'new',side0:'def'}).then(()=>toast('新比賽開始：先防守'));});
-$('mSwitch').onclick=()=>{ hide('menuSheet'); whoAgent=undefined; openWho(); };
-$('mReset').onclick=twice('mReset','清掉測試資料',()=>{ SYNC.reset(); L.me=null; saveL(); location.reload(); });
+function resetConfirm(){confirmKey=null; $('mAtk').innerHTML='新比賽：我們先<b>進攻</b>'; $('mDef').innerHTML='新比賽：我們先<b>防守</b>';}
+const newGame=side=>{ snap(); const ag=S.agent; S=blank(); S.side0=side; S.agent=ag; hide('menuSheet'); render(); toast('新比賽開始'); };
+const twice=(id,side)=>()=>{ if(confirmKey!==id){ resetConfirm(); confirmKey=id; $(id).innerHTML='⚠ 再按一次確定開新比賽（先'+(side==='atk'?'進攻':'防守')+'）'; return; } newGame(side); };
+$('mAtk').onclick=twice('mAtk','atk'); $('mDef').onclick=twice('mDef','def');
 
 function show(id){$(id).classList.add('show')} function hide(id){$(id).classList.remove('show')}
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{ if(e.target===s||e.target.closest('[data-close]')) hide(s.id); }));
 
 /* ===== 遊戲資料：角色、繁中槍名、價格（有快取，下次打開更快） ===== */
-const LA='vp_eco2_api_v1';
+const LA='vp_eco2_api_v2';
 function useApi(d){ if(d.AG?.length) AG=d.AG; if(d.W?.length) W=d.W; if(d.ARM) for(const k in d.ARM) if(ARM[k]) Object.assign(ARM[k],d.ARM[k]); }
 try{const c=JSON.parse(localStorage.getItem(LA)||'null'); if(c) useApi(c);}catch(e){}
 const catOf=s=>{s=String(s||'').toLowerCase(); if(s.includes('sidearm'))return'side'; if(s.includes('smg'))return'smg'; if(s.includes('shotgun'))return'shot'; if(s.includes('sniper'))return'snip'; if(s.includes('heavy'))return'mg'; if(s.includes('rifle'))return'rifle'; return null;};
-SYNC.onChange(onRemote);
-SYNC.load().then(room=>{ seen=null; R=JSON.parse(JSON.stringify(room)); notify(R,R); render(); if(L.me==null){ whoAgent=undefined; openWho(); } });
 render();
 (async()=>{
   try{
     const g=u=>fetch('https://valorant-api.com/v1/'+u).then(r=>r.json());
     const [ag,age,wz,we,gz,ge]=await Promise.all([g('agents?isPlayableCharacter=true&language=zh-TW'),g('agents?isPlayableCharacter=true'),g('weapons?language=zh-TW'),g('weapons'),g('gear?language=zh-TW'),g('gear')]);
     const en=Object.fromEntries(age.data.map(a=>[a.uuid,a]));
-    const AG2=ag.data.map(a=>({id:a.uuid,tw:a.displayName,icon:a.displayIcon,
-      ab:a.abilities.filter(x=>SLOT[x.slot]).map(x=>{const e=(en[a.uuid]?.abilities||[]).find(y=>y.slot===x.slot); const pr=PR[e?.displayName]||[200,1];
-        return{key:SLOT[x.slot],tw:x.displayName,icon:x.displayIcon,cost:pr[0],max:pr[1]}}).filter(x=>x.max>0).sort((p,q)=>'CQE'.indexOf(p.key)-'CQE'.indexOf(q.key))
-    })).sort((a,b)=>a.tw.localeCompare(b.tw,'zh-Hant'));
+    const AG2=ag.data.map(a=>{ const e=en[a.uuid];
+      let ab=a.abilities.filter(x=>SLOT[x.slot]).map(x=>{const ea=(e?.abilities||[]).find(y=>y.slot===x.slot); const pr=PR[ea?.displayName]||[200,1];
+        return{key:SLOT[x.slot],tw:x.displayName,icon:x.displayIcon,cost:pr[0],max:pr[1]}}).filter(x=>x.max>0).sort((p,q)=>'CQE'.indexOf(p.key)-'CQE'.indexOf(q.key));
+      if(e?.displayName==='Astra') ab=[{...STARS,icon:a.abilities.find(x=>x.slot==='Ability2')?.displayIcon||''}];
+      return{id:a.uuid,tw:a.displayName,icon:a.displayIcon,ab};
+    }).sort((a,b)=>a.tw.localeCompare(b.tw,'zh-Hant'));
     const tw=Object.fromEntries(wz.data.map(w=>[w.uuid,w.displayName]));
     const W2=we.data.map(w=>{const id=w.displayName.toLowerCase(), sd=w.shopData, cat=catOf(w.category)||catOf(sd?.category);
       if(!cat) return null; if(!sd&&id!=='classic') return null; return{id,tw:tw[w.uuid]||w.displayName,cat,cost:sd?.cost||0}}).filter(Boolean).sort((a,b)=>a.cost-b.cost);
@@ -720,10 +432,10 @@ render();
     ge.data.forEach(x=>{const n=x.displayName.toLowerCase(), k=n.includes('regen')?'regen':n.includes('heavy')?'heavy':n.includes('light')?'light':null;
       if(k) ARM2[k]={tw:gtw[x.uuid]||ARM[k].tw,cost:x.shopData?.cost??ARM[k].cost};});
     const d={AG:AG2,W:W2.length>=10?W2:W,ARM:ARM2,t:Date.now()}; useApi(d); try{localStorage.setItem(LA,JSON.stringify(d))}catch(e){}
-    render(); if($('whoSheet').classList.contains('show')) drawWho();
+    render(); if($('agSheet').classList.contains('show')) openAg();
   }catch(e){ console.warn('遊戲資料載入失敗',e); }
 })();
-window.__eco={get R(){return R},get L(){return L},money,applyOp,emptyRoom};
+window.__eco={get S(){return S},money};
 }
 </script>
 </body>
