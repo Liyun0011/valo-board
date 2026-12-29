@@ -69,13 +69,13 @@ button:disabled{opacity:.4}
 .pbuy span{flex:1;color:var(--dim);line-height:1.4}
 .pbuy span b{color:var(--text)}
 .pbuy button{min-height:34px;font-size:13px;flex:none}
-.kills{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.kills button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:800}
+.kills{display:grid;grid-template-columns:72px 1fr 72px;gap:8px;align-items:center}
+.kills button{min-height:48px;font-size:24px;font-weight:700}
+.kills b{text-align:center;font-size:30px;font-weight:800}
 .kr{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-.kr>span{flex:none;width:86px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kr button{flex:1;min-height:38px;font-size:13px;max-width:90px}
-.kr button.keep{background:#12312a;border-color:var(--ok);color:var(--ok);font-weight:700}
-.kr button.used{color:var(--dim);border-style:dashed}
+.kr>span{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr button{width:58px;flex:none;min-height:38px;font-size:13px}
+.kr button.on{background:var(--ok);border-color:var(--ok);color:#0f1923;font-weight:800}
 #pPred{display:flex;justify-content:center;font-size:14px;margin-top:8px}
 #plant button.on,#alive button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
 
@@ -169,21 +169,15 @@ button:disabled{opacity:.4}
     <div class="by" id="pBy"></div>
     <div id="plantBox"><div class="qq">有下包嗎？</div><div class="seg" id="plant"><button data-v="1">有下包</button><button data-v="0">沒有</button></div></div>
     <div class="qq">我活著嗎？</div><div class="seg" id="alive"><button data-v="1">我活著</button><button data-v="0">我死了</button></div>
-    <div class="qq">我殺了幾個 <small>每個 +200，不確定就先略過</small></div><div class="kills" id="kills"></div>
-    <div id="pKitBox"><div class="qq">技能還剩幾個 <small>點一下切換「還在／用掉」</small></div><div id="pKit"></div></div>
+    <div class="qq">我殺了幾個 <small>每個 +200，不確定就先略過</small></div>
+    <div class="kills" id="kills"><button data-kd="-1" aria-label="少一個">−</button><b class="num" id="kN">0</b><button data-kd="1" aria-label="多一個">＋</button></div>
+    <div id="pKitBox"><div class="qq">沒用掉的技能 <small>選剩幾個，會留到下一局</small></div><div id="pKit"></div></div>
     <div id="pPred"></div>
     <div class="err" id="pErr"></div>
     <button class="go" id="pNext" style="margin-top:6px">下一局 →</button>
   </section>
 </div>
 <div class="toast" id="toast" role="status"></div>
-
-  <div class="qq">你活下來了嗎？</div>
-  <div class="seg" id="alive"><button data-v="1">我活著</button><button data-v="0">我死了</button></div>
-  <div class="err" id="endErr"></div>
-  <button class="go" id="endGo">下一局 →</button>
-  <button style="width:100%;margin-top:8px" data-close>取消</button>
-</div></div>
 
 <div class="sheet full" id="startSheet" data-lock><div class="card">
   <div style="font-size:15px" class="dim">💰 VALO 經濟板</div>
@@ -479,9 +473,9 @@ function drawPlay(){
   on('winSeg',P.win); on('plant',P.plant); on('alive',P.alive);
   $('plantBox').style.display=atk?'':'none';
   $('pBy').textContent=P.by?nameOf(P.by)+' 按了「'+(P.win?'贏':'輸')+'」（按錯可以改）':'';
-  $('kills').innerHTML=[0,1,2,3,4,5].map(n=>`<button data-kn="${n}" class="${P.kills===n?'on':''}">${n}</button>`).join('');
+  $('kN').textContent=P.kills;
   const rows=kit.filter(k=>tk[k.key]).map(k=>{ const t=tk[k.key], kp=Math.min(P.keep[k.key]||0,t);
-    return `<div class="kr"><span>${esc((k.key==='★'?'':k.key+' ')+k.tw)}</span>${Array.from({length:t},(_,i)=>`<button data-kk="${esc(k.key)}" data-i="${i}" class="${i<kp?'keep':'used'}">${i<kp?'還在':'用掉'}</button>`).join('')}</div>`; }).join('');
+    return `<div class="kr"><span>${esc((k.key==='★'?'':k.key+' ')+k.tw)}<small class="dim">（這局有 ${t}）</small></span>${Array.from({length:t+1},(_,i)=>`<button data-kk="${esc(k.key)}" data-v="${i}" class="${i===kp?'on':''}">${i===0?'用完':'剩 '+i}</button>`).join('')}</div>`; }).join('');
   $('pKitBox').style.display=rows?'':'none'; $('pKit').innerHTML=rows;
   if(P.win!==null&&P.alive!==null&&c!==12&&c!==24&&c<25){ const st=P.win?0:X.st+1;
     const nx=clamp(X.left+(P.win?3000:(P.alive?1000:LB[Math.min(st,3)-1]))+(P.plant?300:0)+P.kills*200);
@@ -493,9 +487,9 @@ const setP=(fn)=>{ fn(pend()); $('pErr').textContent=''; render(); };
 $('winSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.win=!!+b.dataset.v; P.by=null;}); roomPost('shared',{round:cur(),win:pend().win,...(pend().plant!==null?{plant:pend().plant}:{})});});
 $('plant').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.plant=!!+b.dataset.v;}); if(pend().win!==null) roomPost('shared',{round:cur(),win:pend().win,plant:pend().plant});});
 $('alive').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.alive=!!+b.dataset.v;});});
-$('kills').addEventListener('click',e=>{const b=e.target.closest('[data-kn]'); if(!b) return; setP(P=>{P.kills=+b.dataset.kn;});});
-$('pKit').addEventListener('click',e=>{const b=e.target.closest('[data-kk]'); if(!b) return; const key=b.dataset.kk, i=+b.dataset.i;
-  setP(P=>{ const kp=P.keep[key]||0; P.keep={...P.keep,[key]:i<kp?i:i+1}; }); });
+$('kills').addEventListener('click',e=>{const b=e.target.closest('[data-kd]'); if(!b) return; setP(P=>{P.kills=Math.max(0,Math.min(20,P.kills+(+b.dataset.kd)));});});
+$('pKit').addEventListener('click',e=>{const b=e.target.closest('[data-kk]'); if(!b) return; const key=b.dataset.kk, v=+b.dataset.v;
+  setP(P=>{ P.keep={...P.keep,[key]:v}; }); });
 $('pNext').onclick=()=>{
   const P=pend(), c=cur();
   if(P.win===null){ $('pErr').textContent='先選這局贏還是輸'; return; }
