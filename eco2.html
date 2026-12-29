@@ -66,6 +66,7 @@ button:disabled{opacity:.4}
 .it.sug:not(.on){border-color:var(--ok);border-style:dashed}
 .it.sug:not(.on)::after{content:"✓";position:absolute;top:1px;right:4px;font-size:11px;color:var(--ok)}
 .it.no{opacity:.35}
+.it.own{border-style:dashed;background:transparent}.it.own .p{color:var(--ok)}
 .it .bd{position:absolute;top:-1px;left:3px;font-size:9.5px;color:var(--amber);white-space:nowrap}
 .row{flex:none;display:grid;gap:4px}
 .row .it{height:42px}
@@ -387,13 +388,14 @@ function itemBtn(attrs,cls,name,price,badge){
   return `<button class="it ${cls}" ${attrs}>${badge?`<span class="bd">${badge}</span>`:''}<span class="n">${esc(name)}</span><span class="p num">${price}</span></button>`;
 }
 function drawShop(){
-  const d=X.d, cols=COLS.map(([h,cats])=>W.filter(w=>cats.includes(w.cat)&&w.cost>0).sort((p,q)=>cats.indexOf(p.cat)-cats.indexOf(q.cat)||p.cost-q.cost));
+  const d=X.d, cols=COLS.map(([h,cats])=>W.filter(w=>cats.includes(w.cat)).sort((p,q)=>cats.indexOf(p.cat)-cats.indexOf(q.cat)||p.cost-q.cost));
   const rows=Math.max(...cols.map(c=>c.length));
   const shop=$('shop'); shop.style.gridTemplateRows=`14px repeat(${rows},minmax(30px,1fr))`;
   let h='';
   cols.forEach((list,ci)=>{
     h+=`<div class="hd" style="grid-column:${ci+1};grid-row:1">${COLS[ci][0]}</div>`;
-    list.forEach((w,ri)=>{ const slot=w.cat==='side'?'s':'p', on=d[slot]===w.id, refund=d[slot]?wCost(d[slot]):0, can=on||X.left+refund>=w.cost, held=X.P===w.id&&!d.p;
+    list.forEach((w,ri)=>{ if(!w.cost){ h+=`<div style="grid-column:${ci+1};grid-row:${ri+2};min-height:0">`+itemBtn(`data-w="${w.id}"`,'own',w.tw,'每局都有','')+'</div>'; return; }
+      const slot=w.cat==='side'?'s':'p', on=d[slot]===w.id, refund=d[slot]?wCost(d[slot]):0, can=on||X.left+refund>=w.cost, held=X.P===w.id&&!d.p;
       h+=`<div style="grid-column:${ci+1};grid-row:${ri+2};min-height:0">`+itemBtn(`data-w="${w.id}"`,`${on?'on':''} ${SG.w.has(w.id)?'sug':''} ${can?'':'no'}`,w.tw,w.cost?f(w.cost):'免費',held?'手上有':'')+'</div>'; });
   });
   shop.innerHTML=h;
@@ -428,6 +430,7 @@ let toastT=null;
 function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2600); }
 $('shop').addEventListener('click',e=>{ const b=e.target.closest('[data-w]'); if(!b) return;
   const w=wOf(b.dataset.w), slot=w.cat==='side'?'s':'p', d=X.d;
+  if(!w.cost) return toast(w.tw+'每局都有，不用買');
   if(d[slot]===w.id) return setCart(d=>{d[slot]=null});
   if(X.left+(d[slot]?wCost(d[slot]):0)<w.cost) return toast('錢不夠買'+w.tw);
   if(w.cat==='rifle'&&isRifle(w.id)) rifle=w.id;
