@@ -1,0 +1,36 @@
+# Render 部署設定（Blueprint）。只部署 server/ 資料夾裡的伺服器，網頁仍由 GitHub Pages 提供。
+services:
+  - type: web
+    name: valo-board-server
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SITE_URL
+        value: https://liyun0011.github.io/valo-board/
+      - key: DATA_REPO
+        value: Liyun0011/valo-strats-data
+      - key: SESSION_SECRET
+        generateValue: true
+      # 以下是秘密，部署時在 Render 後台填寫（不會出現在程式碼裡）
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: DISCORD_GUILD_ID
+        sync: false
+      - key: DISCORD_ROLE_ID
+        sync: false
+      - key: ADMIN_DISCORD_ID
+        sync: false
