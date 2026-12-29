@@ -233,6 +233,11 @@ body.dockmin .agentsWrap, body.dockmin #abilityRow{display:none}
 #linkCanvas{display:block;margin:6px auto 10px;width:min(280px,72vw);height:auto;image-rendering:pixelated;border-radius:8px}
 .linkOpts{display:flex;flex-direction:column;gap:6px;font-size:13px;margin:4px 0 10px}
 .linkOpts label{display:flex;align-items:center;gap:8px}
+.loginErr{border:2px solid var(--red);background:rgba(255,70,85,.14);border-radius:12px;padding:12px 14px;margin-bottom:12px;line-height:1.6;font-size:14px;color:#ffd0cc}
+.loginErr h3{margin:0 0 6px;font-size:18px;color:#fff}
+.loginErr ol{margin:6px 0 10px;padding-left:22px}.loginErr li{margin:4px 0}
+.loginErr b{color:#fff}.loginErr .big{font-size:20px}
+.loginErr .btns{display:flex;gap:8px;flex-wrap:wrap}.loginErr .btns a{color:var(--text)}.loginErr .btns a,.loginErr .btns button{flex:1;min-height:42px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .linkWarn{font-size:12px;line-height:1.6;color:#ffb4a8;background:rgba(255,70,85,.08);border:1px solid rgba(255,70,85,.3);border-radius:8px;padding:8px 10px;margin-bottom:10px}
 #cfmText{white-space:pre-line}
 img.av{border-radius:50%;object-fit:cover;background:var(--panel2);flex:none;vertical-align:middle}
@@ -522,10 +527,10 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
     <div class="ph"><h2>登入</h2><button class="ibtn" data-close>✕</button></div>
     <div class="body">
       <div id="loginMain">
+        <div id="loginErr" class="loginErr" style="display:none"></div>
         <p style="margin:0;line-height:1.7">登入後，你的戰術會<b>跟著帳號走</b>（換手機、換電腦都看得到），也能和隊友一起編輯<b>共同戰術</b>。只有隊伍 DC 伺服器裡、有隊伍身分組的人可以登入。</p>
         <div class="loginBtns"><button class="tool primary dc" id="loginDiscord">用 Discord 登入</button><button class="tool" id="loginOther">用其他裝置登入（QR code／數字）</button></div>
         <p style="margin:0;font-size:12px;color:var(--dim);line-height:1.6">Discord 只會告訴戰術板你是誰，不會給我們你的密碼，也不能讀你的訊息。沒登入也可以照常使用，戰術只存在這台裝置。</p>
-        <div id="loginErr" class="linkWarn" style="display:none;margin-top:10px"></div>
       </div>
       <div id="loginLink" style="display:none">
         <p style="margin:0 0 4px;line-height:1.7">在<b>已經登入</b>的裝置上：<br>・手機：用相機掃這個 QR code<br>・電腦：⚙ 設定 › 帳號 ›「讓其他裝置登入」，輸入下面的數字</p>
@@ -782,7 +787,7 @@ function logoutLocal(why){
   AUTH.token=''; AUTH.user=null; lsSet(LS_AUTH,AUTH);
   Object.keys(srvState).forEach(k=>srvState[k]={v:null,data:null});
   updAccount(); renderStratList(); renderPresence([]);
-  if(why) toast(why);
+  if(why&&/身分組/.test(why)) openLogin(LOGIN_ERR.norole); else if(why) toast(why);
 }
 const srvState={personal:{v:null,data:null}, team:{v:null,data:null}, settings:{v:null,data:null}};
 const TRASH_MS=30*864e5;
@@ -2208,12 +2213,19 @@ const QR = (()=>{
 })();
 
 /* ---------------- 登入：Discord／其他裝置（像 LINE） ---------------- */
-const LOGIN_ERR={notmember:'你不在隊伍的 DC 伺服器裡，所以不能登入。', norole:'你在 DC 伺服器裡，但還沒有隊伍的身分組。請找管理員幫你加。',
+const LOGIN_ERR={notmember:'你不在隊伍的 DC 伺服器裡，所以不能登入。', norole:'你在 DC 伺服器裡，但還沒有「VALO戰術板」身分組。',
   kicked:'你已經被管理員移出，不能登入。', cancel:'已取消登入。', discord:'Discord 登入失敗，請再試一次。', expired:'登入逾時，請再試一次。', error:'暫時無法確認你的 DC 身分，請稍後再試。'};
 function siteUrl(){ return location.origin+location.pathname+location.search.replace(/([?&])server=[^&]*&?/,'$1').replace(/[?&]$/,''); }
+const NOROLE_HTML=`<h3>⚠ 還差一步：你還沒有「VALO戰術板」身分組</h3>
+  <ol><li>打開 Discord 的「失時座標」</li>
+  <li>到 <b>#瓦-領身分組</b>，點訊息下面的 <span class="big">🗺</span>（點完要<b>亮著</b>，點兩下會取消）<br><small>看不到這個頻道？先到 <b>#領取身分組</b> 點 🔫 拿「瓦」</small></li>
+  <li>回到這裡，按「再登入一次」</li></ol>
+  <div class="btns"><a class="tool" href="https://discord.com/channels/1408495067831861318" target="_blank" rel="noopener">打開 DC</a><button class="tool primary" id="loginRetry">再登入一次</button></div>`;
 function openLogin(err){
   $('loginMain').style.display=''; $('loginLink').style.display='none'; stopLinkPoll();
-  $('loginErr').style.display=err?'':'none'; $('loginErr').textContent=err||'';
+  $('loginErr').style.display=err?'':'none';
+  if(err===LOGIN_ERR.norole){ $('loginErr').innerHTML=NOROLE_HTML; $('loginRetry').onclick=()=>$('loginDiscord').click(); }
+  else $('loginErr').textContent=err||'';
   showModal('loginModal',true);
 }
 $('loginDiscord').onclick=()=>{ setStatus('☁ 前往 Discord…'); location.href=SERVER+'/auth/login?return='+encodeURIComponent(siteUrl()); };
