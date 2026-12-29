@@ -2035,9 +2035,16 @@ const imgCache={};
 async function toDataUrl(u){
   if(!u || u.startsWith('data:')) return u;
   if(imgCache[u]) return imgCache[u];
-  const r=await fetch(u,{mode:'cors'}); if(!r.ok) throw new Error('img');
-  const b=await r.blob();
-  return imgCache[u]=await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.onerror=no; fr.readAsDataURL(b); });
+  // 畫面上的圖是沒帶跨站許可載入的，瀏覽器快取那份不能讀 → 一定要重新抓
+  try{
+    const r=await fetch(u,{mode:'cors',cache:'no-store'}); if(!r.ok) throw new Error('img');
+    const b=await r.blob();
+    return imgCache[u]=await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.onerror=no; fr.readAsDataURL(b); });
+  }catch(e){
+    const i=await new Promise((ok,no)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>ok(im); im.onerror=no; im.src=u+(u.includes('?')?'&':'?')+'_x='+Date.now(); });
+    const c=document.createElement('canvas'); c.width=i.naturalWidth; c.height=i.naturalHeight; c.getContext('2d').drawImage(i,0,0);
+    return imgCache[u]=c.toDataURL('image/png');
+  }
 }
 async function exportImage(){
   const s=curStrat(), m=curMap(); if(!s||!m) return;
