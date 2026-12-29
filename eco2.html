@@ -47,7 +47,13 @@ button:disabled{opacity:.4}
 .money .lf{font-size:28px;font-weight:800;line-height:1.1}
 .money .st{font-size:12px;color:var(--dim)}
 
-.call{flex:none;background:var(--red);color:#fff;border-radius:10px;padding:4px 12px;display:flex;align-items:center;gap:10px;min-height:40px}
+.hdr{flex:none;display:flex;flex-direction:column;gap:6px;margin:-4px -8px 0;padding:4px 8px 8px;border-radius:0 0 16px 16px;background:#17324a;transition:background .3s}
+.hdr.m-eco{background:#5c1722}.hdr.m-full{background:#0f3d30}.hdr.m-half{background:#4d3610}.hdr.m-last{background:#3d1f63}.hdr.m-pistol{background:#17324a}
+.hdr .box,.hdr .money.box,.hdr .adj button{background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.12)}
+.m-eco .call b{color:#ffb3ba}.m-full .call b{color:#7ff0c9}.m-half .call b{color:#ffd27a}.m-last .call b{color:#d4b3ff}
+.pip{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #8b9bab;margin:0 2px;vertical-align:-1px;box-sizing:border-box}
+.pip.f{background:var(--amber);border-color:var(--amber)}.pip.h{background:var(--text);border-color:var(--text)}.pip.b{background:var(--ok);border-color:var(--ok)}
+.call{flex:none;background:rgba(0,0,0,.28) !important;color:#fff;border-radius:10px;padding:4px 12px;display:flex;align-items:center;gap:10px;min-height:40px}
 .call b{flex:none;font-size:22px;font-weight:800;white-space:nowrap;line-height:1.2}
 .call span{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .call.eco{background:#2b3d4f}
@@ -167,6 +173,7 @@ button:disabled{opacity:.4}
 </head>
 <body>
 <div class="app" id="app">
+ <div class="hdr" id="hdr">
   <div class="top">
     <a href="./">‹ 戰術板</a>
     <div class="rinfo"><b>第 <span class="num" id="rnd">1</span> 局</b><button class="side" id="side" aria-label="改攻守"></button><span class="num" id="score">0:0</span><span class="dim" id="streak"></span></div>
@@ -182,6 +189,7 @@ button:disabled{opacity:.4}
   <div class="adj" id="adj" aria-label="快速調整錢"><button class="m" data-adj="-200">−200</button><button class="m" data-adj="-100">−100</button><button class="p" data-adj="100">+100</button><button class="p" data-adj="200">+200</button></div>
   <div class="team" id="team" aria-label="隊友的錢"></div>
   <section class="call" id="call" aria-live="polite"><b id="callT">—</b><span id="callW"></span><div class="keep" id="callK"></div></section>
+ </div>
 
   <section class="shop" id="shop"></section>
   <div class="row arm" id="arm"></div>
@@ -227,7 +235,7 @@ button:disabled{opacity:.4}
   <h3 class="mustH"><span>全起</span>時，技能要買哪些？要幾個？</h3>
   <div class="sub">只用來算存錢局要留多少錢（下局長槍＋大甲＋這些技能）。購買畫面不會推薦，你買什麼就記什麼。</div>
   <div id="kitList"></div>
-  <p class="note">招牌技能每局免費 1 個。價格跟遊戲不同可以直接改。購買畫面上的技能點一下 +1，滿了再點一下歸零。</p>
+  <p class="note">購買畫面的圓圈：<i class="pip f"></i>免費的　<i class="pip h"></i>上局留下的　<i class="pip b"></i>這局買的　<i class="pip"></i>還能買。技能點一下 +1，滿了再點一下歸零。價格跟遊戲不同可以直接改。</p>
   <button class="go" id="kitDone">好了</button>
 </div></div>
 
@@ -371,6 +379,7 @@ function render(){
   if(D.keep!=null){ const r=D.spend-X.spent;
     $('callK').innerHTML=`<div><small>要留（下局長槍＋大甲）</small><strong class="num">${f(D.keep)}</strong></div>`
       +(r>=0?`<div class="ok"><small>這局還能花</small><strong class="num">${f(r)}</strong></div>`:`<div class="bad"><small>⚠ 多花了</small><strong class="num">${f(-r)}</strong></div>`); }
+  $('hdr').className='hdr m-'+D.mode;
   $('call').className='call '+({eco:'eco',half:'half',last:'last'}[D.mode]||'')+(D.keep!=null?' kp':'');
   const playing=S.play===c; $('app').classList.toggle('playing',playing);
   drawPred(c); if(playing) drawPlay(); else { drawShop(); drawArm(); drawKit(); }
@@ -405,7 +414,7 @@ function drawKit(){
   const H0=held(cur());
   el.innerHTML=(kit.length?kit.map(k=>{ const n=d.k?.[k.key]||0, hv=H0[k.key]||0, sg=SG.k[k.key]||0, can=n>0||(hv+n<k.max&&X.left>=k.c);
       const name=(k.key==='★'?'':k.key+' ')+k.tw;
-      return itemBtn(`data-k="${esc(k.key)}"`,`${n||hv?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,`${hv+n}/${k.max}・${f(k.c)}`,hv?(hv>k.free?'手上 '+hv:'免費 '+hv):''); }).join('')
+      return itemBtn(`data-k="${esc(k.key)}"`,`${n||hv?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,Array.from({length:k.max},(_,i)=>`<i class="pip ${i<Math.min(hv,k.free)?'f':i<hv?'h':i<hv+n?'b':''}"></i>`).join('')+' '+f(k.c),''); }).join('')
     :`<div class="it" style="grid-column:1/-1;opacity:.6"><span class="n">這個角色沒有要花錢的技能</span></div>`)
     +`<button class="gear" id="kitGear" aria-label="技能設定">⚙</button>`;
 }
