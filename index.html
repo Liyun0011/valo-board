@@ -304,7 +304,7 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
   <header id="topbar">
     <button class="ibtn" id="btnStrats" title="戰術列表">☰</button>
     <span class="brand">VALO 戰術板</span>
-    <button id="scopeChip" class="scope" title="這套戰術存放的位置（點一下可以移到私人／共同）"></button>
+    <button id="scopeChip" class="scope" title="這套戰術存放的位置（點一下複製一份到私人／共同）"></button>
     <input id="stratName" placeholder="戰術名稱" maxlength="60">
     <select id="mapSel" title="地圖"></select>
     <div class="seg side" id="sideSeg"><button data-v="atk">進攻</button><button data-v="def">防守</button></div>
@@ -1814,23 +1814,27 @@ function renderStratList(){
   el.innerHTML = order.map(mid=>{ const m=S.mapById[mid];
     return `<div class="mg"><div class="mgh">${esc(m?m.tw+' '+m.en:'未知地圖')}<span>${groups[mid].length}</span></div>`+
       groups[mid].map(s=>`<div class="si${s.id===S.curId?' cur':''}${isTeam(s)?' team':''}" data-open="${s.id}"><span class="sc ${isTeam(s)?'team':''}" title="${isTeam(s)?'共同':'私人'}">${isTeam(s)?'👥':'🔒'}</span><div class="t"><b>${esc(s.name||'未命名')}</b><small>${s.side==='def'?'防守':'進攻'} · ${s.objects.length} 個物件 · ${new Date(s.updatedAt).toLocaleDateString('zh-TW')}${isTeam(s)&&s.editedBy?' · '+(s.editedById&&S.members[s.editedById]?avatarImg(S.members[s.editedById],14):'')+esc(s.editedBy):''}</small></div>
-      <div class="act"><button data-move="${s.id}" title="${isTeam(s)?'移到私人':'移到共同'}">${isTeam(s)?'🔒':'👥'}</button><button data-dup="${s.id}" title="複製">⧉</button><button class="danger" data-del="${s.id}" title="刪除">🗑</button></div></div>`).join('')+'</div>';
+      <div class="act"><button data-move="${s.id}" title="${isTeam(s)?'複製一份到私人':'複製一份到共同'}">${isTeam(s)?'🔒':'👥'}</button><button data-dup="${s.id}" title="複製">⧉</button><button class="danger" data-del="${s.id}" title="刪除">🗑</button></div></div>`).join('')+'</div>';
   }).join('') || '<p style="color:var(--dim);font-size:13px;padding:8px">'+(S.ui.listAll?'還沒有戰術':'這張地圖在這個分頁還沒有戰術，按下方「＋ 新戰術」建立。')+'</p>';
   const trash=Object.values(S.db.strats).concat(Object.values(S.team?.strats||{})).filter(s=>s && s.deleted && !s.moved && s.name!==undefined && (s.objects||[]).length && (sc==='all' || (sc==='team')===isTeam(s)) && Date.now()-(s.updatedAt||0)<TRASH_MS).sort((a,b)=>b.updatedAt-a.updatedAt);
   if(trash.length) el.insertAdjacentHTML('beforeend', `<details class="trash"><summary>🗑 最近刪除（${trash.length}）· 30 天後自動永久刪除</summary>`+trash.map(s=>`<div class="si"><span class="sc ${isTeam(s)?'team':''}">${isTeam(s)?'👥':'🔒'}</span><div class="t"><b>${esc(s.name||'未命名')}</b><small>${esc(S.mapById[s.map]?.tw||'')} · 刪除於 ${new Date(s.updatedAt).toLocaleDateString('zh-TW')} · 還剩 ${Math.max(1,Math.ceil((TRASH_MS-(Date.now()-s.updatedAt))/864e5))} 天</small></div><div class="act" style="opacity:1"><button data-restore="${s.id}" title="還原">↩ 還原</button></div></div>`).join('')+'</details>');
 }
 function storeOf(s){ return isTeam(s) ? S.team.strats : S.db.strats; }
+/* 私人 ⇄ 共同：一律「複製一份過去」，原本那份留著，按錯也不會不見；對面已經有一模一樣的就不重複加 */
+const stratSig=s=>JSON.stringify([s.map||'',s.side||'',s.objects||[]]);
 function moveStrat(id){
   const s=stratById(id); if(!s) return;
   const toTeam=!isTeam(s);
   if(toTeam && !teamReady()){ openLogin('登入後才能把戰術放到隊伍共用。'); return; }
-  if(!toTeam && !canDeleteTeam(s)){ toast('這套是隊友建立的，只有他或管理員可以移走'); return; }
-  askConfirm(toTeam?`把「${s.name}」移到共同戰術庫？隊友都能看到和修改。`:`把「${s.name}」移回私人？隊友將看不到。`, ()=>{
-    const c=JSON.parse(JSON.stringify(s)), now=Date.now();
-    storeOf(s)[id]={id, deleted:true, moved:true, objects:[], scope:s.scope, updatedAt:now};
-    if(toTeam){ c.scope='team'; c.editedBy=S.ui.nick||''; if(srvReady()){ c.editedById=myId(); c.createdBy=myId(); } c.updatedAt=now+1; S.team.strats[id]=c; } else { delete c.scope; delete c.editedBy; delete c.editedById; delete c.createdBy; c.updatedAt=now+1; S.db.strats[id]=c; }
-    persist(); renderStratList(); if(S.curId===id) renderAll(); toast(toTeam?'已移到共同戰術庫':'已移回私人');
-  });
+  const dest=toTeam?S.team.strats:S.db.strats, sig=stratSig(s);
+  const same=Object.values(dest).find(x=>x&&!x.deleted&&stratSig(x)===sig);
+  if(same){ toast((toTeam?'共同':'私人')+'裡已經有一樣的「'+(same.name||'未命名')+'」，直接幫你打開'); openStrat(same.id); return; }
+  const c=JSON.parse(JSON.stringify(s)), now=Date.now();
+  c.id=uid(); c.createdAt=c.updatedAt=now; delete c.deleted; delete c.moved;
+  if(toTeam){ c.scope='team'; c.editedBy=S.ui.nick||''; if(srvReady()){ c.editedById=myId(); c.createdBy=myId(); } }
+  else { delete c.scope; delete c.editedBy; delete c.editedById; delete c.createdBy; }
+  dest[c.id]=c; persist(); openStrat(c.id);
+  toast(toTeam?'已複製一份到共同（私人那份還在）':'已複製一份到私人（共同那份還在）');
 }
 function updSyncBtn(){ $('btnSyncNow').style.display='none'; }
 function updScope(s){
