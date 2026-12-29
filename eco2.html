@@ -25,10 +25,20 @@ button:disabled{opacity:.4}
 .side.atk{background:rgba(255,70,85,.18);color:#ff8a94}.side.def{background:rgba(63,211,163,.15);color:var(--ok)}
 .top button{min-height:36px;padding:0 10px;flex:none}
 
-.adj{display:grid;grid-template-columns:repeat(2,52px);gap:4px}
+.adj{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .adj button{min-height:30px;padding:0;font-size:13px;font-weight:700}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px 10px;height:66px;display:flex;flex-direction:column;justify-content:center}
+.box small{font-size:11.5px;color:var(--dim);line-height:1.2}
+.money.box{display:flex;flex-direction:column;justify-content:center;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px 10px;text-align:left}
+.money.box .lf{font-size:30px;line-height:1.05}
+.money.box .st{font-size:11px}
+.nx .r{display:flex;align-items:baseline;gap:6px;line-height:1.2}
+.nx .r b{font-size:20px;font-weight:900}
+.nx .w b{color:var(--ok)}.nx .l b{color:#ff8a94}
+.nx .r i{font-style:normal;font-size:11px;color:var(--dim)}
+.nx .one{font-size:15px;font-weight:800}
 .adj button.m{color:#ff8a94}.adj button.p{color:var(--ok)}
-.mehead{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}
+.mehead{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
 .av{width:44px;height:44px;border-radius:50%;padding:0;overflow:hidden;min-height:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim);border:2px solid var(--line);background:var(--panel2);flex:none}
 .av img{width:100%;height:100%;object-fit:cover}
 .av.empty{border-style:dashed}
@@ -88,7 +98,7 @@ button:disabled{opacity:.4}
 #pPred{display:flex;justify-content:center;font-size:14px;margin-top:8px}
 #plant button.on,#alive button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
 
-.toast{position:fixed;left:50%;top:48px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:92vw;text-align:center;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:92vw;text-align:center;font-weight:600}
 .toast.show{opacity:1}
 
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
@@ -164,9 +174,10 @@ button:disabled{opacity:.4}
 
   <div class="mehead">
     <button class="av empty" id="myAv" aria-label="選角色">角色</button>
-    <button class="money" id="myMoney" aria-label="改錢"><b class="num lf" id="myLeft">800</b><span class="st"> 剩 ／ 開始 <span class="num" id="myStart">800</span></span></button>
-    <div class="adj" id="adj" aria-label="快速調整錢"><button class="m" data-adj="-100">−100</button><button class="p" data-adj="100">+100</button><button class="m" data-adj="-200">−200</button><button class="p" data-adj="200">+200</button></div>
+    <button class="money box" id="myMoney" aria-label="改錢"><small>這局剩</small><b class="num lf" id="myLeft">800</b><span class="st">開始 <span class="num" id="myStart">800</span>・點我改</span></button>
+    <div class="box nx" id="next" aria-live="polite"></div>
   </div>
+  <div class="adj" id="adj" aria-label="快速調整錢"><button class="m" data-adj="-200">−200</button><button class="m" data-adj="-100">−100</button><button class="p" data-adj="100">+100</button><button class="p" data-adj="200">+200</button></div>
   <div class="team" id="team" aria-label="隊友的錢"></div>
   <section class="call" id="call" aria-live="polite"><b id="callT">—</b><span id="callW"></span><div class="keep" id="callK"></div></section>
 
@@ -368,7 +379,7 @@ function render(){
       +(r>=0?`<div class="ok"><small>這局還能花</small><strong class="num">${f(r)}</strong></div>`:`<div class="bad"><small>⚠ 多花了</small><strong class="num">${f(-r)}</strong></div>`); }
   $('call').className='call '+({eco:'eco',half:'half',last:'last'}[D.mode]||'')+(D.keep!=null?' kp':'');
   const playing=S.play===c; $('app').classList.toggle('playing',playing);
-  if(playing) drawPlay(); else { drawShop(); drawArm(); drawKit(); drawPred(c); }
+  drawPred(c); if(playing) drawPlay(); else { drawShop(); drawArm(); drawKit(); }
   drawTeam();
   save(); pushMe();
 }
@@ -404,11 +415,11 @@ function drawKit(){
     +`<button class="gear" id="kitGear" aria-label="技能設定">⚙</button>`;
 }
 function drawPred(c){
-  const L=X.left, el=$('pred');
-  if(c===12||c===24){ el.innerHTML=`<span>打完這局錢會重置${c===12?'成 800':''}</span>`; return; }
-  if(c>=25){ el.innerHTML='<span>延長賽：下局一樣 5,000</span>'; return; }
+  const L=X.left, el=$('next'); $('pred').innerHTML='';
+  if(c===12||c===24){ el.innerHTML=`<small>下局</small><div class="one">重置成 ${c===12?'800':'5,000'}</div><small>這局的錢可以全部花掉</small>`; return; }
+  if(c>=25){ el.innerHTML='<small>下局</small><div class="one num">5,000</div><small>延長賽每局一樣</small>'; return; }
   const lose=clamp(L+LB[Math.min(X.st+1,3)-1]), loseA=clamp(L+1000), win=clamp(L+3000);
-  el.innerHTML=`<span>輸了下局 <b class="num">${f(lose)}</b>（活著 ${f(loseA)}）</span><span>贏了 <b class="num">${f(win)}</b></span>`;
+  el.innerHTML=`<small>下局會有</small><div class="r w"><i>贏</i><b class="num">${f(win)}</b></div><div class="r l"><i>輸</i><b class="num">${f(lose)}</b><i>活著 ${f(loseA)}</i></div>`;
 }
 
 /* ===== 買東西 ===== */
