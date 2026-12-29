@@ -283,7 +283,8 @@ const isRifle=id=>!!id&&wCost(id)>=2000;
 const agentOf=id=>AG.find(a=>a.id===id);
 
 /* ===== 存檔（這支手機） ===== */
-const LS='vp_eco2_solo_v1';
+const DEMO=/[?&]demo\b/.test(location.search);   // 練習模式：假隊友，不連伺服器
+const LS=DEMO?'vp_eco2_demo_v1':'vp_eco2_solo_v1';
 const blank=()=>({side0:null,agent:null,ev:{},rd:{},started:false,room:null,t:0});
 let S=blank(), H=[], K={}, rifle='vandal';
 try{const d=JSON.parse(localStorage.getItem(LS)||'null'); if(d){ if(d.S) S=d.S; H=d.H||[]; K=d.K||{}; rifle=d.rifle||rifle; }}catch(e){}
@@ -541,7 +542,36 @@ document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{ i
 const ME=(()=>{ try{ const a=JSON.parse(localStorage.getItem('vp_auth_v1')||'null'); return a&&a.token?{token:a.token,id:a.user?.id||'',name:a.user?.name||''}:{}; }catch(e){ return {}; } })();
 const SERVER=(()=>{ try{ return (localStorage.getItem('vp_server')||'https://valo-board-server.onrender.com').replace(/\/+$/,''); }catch(e){ return 'https://valo-board-server.onrender.com'; } })();
 let ROOM=null, FLOW=null, lastMe='', pollT=null, busy=false;
+if(DEMO){ ME.token='demo'; ME.id='me'; ME.name='你'; }
+/* 練習模式的假伺服器：3 個假隊友會自己買東西、按買好了，也會幫你按輸贏 */
+const FAKE={room:null};
+function fakeTick(){
+  const r=FAKE.room; if(!r) return; const t=Date.now()/1000, me=r.members.me, c=me?me.round:1;
+  Object.entries(r.members).forEach(([u,m])=>{ if(u==='me') return;
+    if(m.round!==c){ // 新的一局：算錢、重買
+      for(let k=m.round;k<c;k++){ const e=r.ev[k]; if(!e) continue; m.cr=clamp(m.left+(e.win?3000:1900)+(e.plant?300:0)); }
+      m.round=c; m.start=(c===13?800:c>=25?5000:m.cr||800); m.left=m.start; m.p=null; m.ph='buy'; m.bt=t+2+Math.random()*4; }
+    if(m.ph==='buy'&&t>m.bt){ const guns=W.filter(w=>w.cat!=='side'&&w.cost<=m.left-1000).sort((a,b)=>b.cost-a.cost);
+      if(guns[0]&&m.start>=3900){ m.p=guns[0].id; m.left-=guns[0].cost+1000; } else m.left-=Math.min(m.left,[0,150,300,450][Math.floor(Math.random()*4)]); m.ph='play'; }
+    m.t=t; });
+  if(me && me.ph==='play' && !r.ev[c]){ r.wait=r.wait||t+6; if(t>r.wait){ r.ev[c]={win:Math.random()<.5,plant:Math.random()<.4,by:'b1'}; r.wait=0; } } else if(me && me.ph!=='play') r.wait=0;
+  r.v++;
+}
+async function fakeApi(method,path,body){
+  await new Promise(ok=>setTimeout(ok,80)); const b=body||{}, t=Date.now()/1000;
+  if(path.startsWith('/api/me')) return {id:'me',name:'你'};
+  if(path.startsWith('/api/room/start')){ if(!FAKE.room||b.new){ const ags=[...AG].sort(()=>Math.random()-.5);
+      FAKE.room={id:'demo',v:1,ev:{},side0:null,members:{}};
+      [['b1','小明'],['b2','阿華'],['b3','小美']].forEach(([u,n],i)=>FAKE.room.members[u]={name:n,av:ags[i]?.icon||'',agent:ags[i]?.id||null,round:1,start:800,left:800,p:null,a:null,ph:'buy',bt:t+3,cr:800,t}); }
+    FAKE.room.members.me={name:'你',av:'',agent:null,round:1,start:800,left:800,t}; return {room:FAKE.room}; }
+  if(path.startsWith('/api/room/leave')){ FAKE.room=null; return {room:null}; }
+  if(path.startsWith('/api/room/me')){ Object.assign(FAKE.room.members.me,b,{t}); fakeTick(); return {room:FAKE.room}; }
+  if(path.startsWith('/api/room/shared')){ const r=FAKE.room; if(b.side0) r.side0=b.side0; if(b.round) r.ev[b.round]={win:!!b.win,plant:!!b.plant,by:'me'}; r.v++; return {room:r}; }
+  if(path.startsWith('/api/room')){ fakeTick(); return {room:FAKE.room}; }
+  return {};
+}
 async function api(method,path,body){
+  if(DEMO) return JSON.parse(JSON.stringify(await fakeApi(method,path,body)));
   const hd={Authorization:'Bearer '+ME.token}; if(body!==undefined) hd['Content-Type']='application/json';
   const r=await fetch(SERVER+path,{method,headers:hd,body:body!==undefined?JSON.stringify(body):undefined,cache:'no-store'});
   const ns=r.headers.get('X-Session'); if(ns){ ME.token=ns; try{ const a=JSON.parse(localStorage.getItem('vp_auth_v1')||'{}'); a.token=ns; localStorage.setItem('vp_auth_v1',JSON.stringify(a)); }catch(e){} }
@@ -609,6 +639,7 @@ async function poll(){
   }
   pollT=setTimeout(poll,1500);
 }
+if(DEMO){ const d=document.createElement('div'); d.textContent='🧪 練習模式：3 個假隊友，不會存到伺服器'; d.style.cssText='background:#7a2bd6;color:#fff;text-align:center;font-size:12px;padding:2px;border-radius:6px'; $('app').prepend(d); }
 if(ME.token&&!ME.id) api('GET','/api/me').then(m=>{ ME.id=m.id; ME.name=m.name; drawTeam(); }).catch(()=>{});
 setInterval(()=>{ lastMe=''; pushMe(); },25000);   // 讓隊友知道你還在
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
@@ -616,7 +647,8 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); 
 /* 開始比賽 → 選角 → 攻守 */
 let startRoom=null;
 async function showStart(){ startRoom=null;
-  $('startNote').textContent=ME.token?'按下去後選角色、選攻守，跟遊戲一樣':'沒有登入：只算你自己的錢。到戰術板用 Discord 登入，就能看到隊友的錢、一起同步輸贏。';
+  $('startNote').innerHTML=(DEMO?'練習模式：會有 3 個假隊友陪你，試試看隊友同步的樣子。<br><a href="eco2.html" style="color:var(--dim)">回到正式的經濟板</a>':ME.token?'按下去後選角色、選攻守，跟遊戲一樣':'沒有登入：只算你自己的錢。到戰術板用 Discord 登入，就能看到隊友的錢、一起同步輸贏。')
+    +(DEMO?'':'<br><br><a href="eco2.html?demo" style="color:var(--amber)">🧪 一個人想試試看隊友同步？開練習模式</a>');
   $('startBtn').textContent='▶ 開始比賽'; $('startWho').innerHTML=''; show('startSheet');
   if(!ME.token) return;
   try{ const j=await api('GET','/api/room'); const r=j.room; startRoom=r;
