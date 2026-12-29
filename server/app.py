@@ -877,7 +877,7 @@ class Handler(BaseHTTPRequestHandler):
             e = member()
             r["t"] = t
             if act == "me":
-                for k in ("agent", "p", "a"):
+                for k in ("agent", "p", "a", "ph"):
                     if k in b:
                         e[k] = str(b[k])[:40] if b[k] else None
                 for k in ("round", "start", "left"):

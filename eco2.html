@@ -25,15 +25,13 @@ button:disabled{opacity:.4}
 .side.atk{background:rgba(255,70,85,.18);color:#ff8a94}.side.def{background:rgba(63,211,163,.15);color:var(--ok)}
 .top button{min-height:36px;padding:0 10px;flex:none}
 
-.mehead{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}
+.mehead{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center}
 .av{width:44px;height:44px;border-radius:50%;padding:0;overflow:hidden;min-height:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim);border:2px solid var(--line);background:var(--panel2);flex:none}
 .av img{width:100%;height:100%;object-fit:cover}
 .av.empty{border-style:dashed}
 .money{background:none;border:0;padding:0;min-height:0;text-align:left;display:block;width:100%}
 .money .lf{font-size:28px;font-weight:800;line-height:1.1}
 .money .st{font-size:12px;color:var(--dim)}
-.kill{display:flex;gap:4px}
-.kill button{min-height:44px;font-size:13px;padding:0 8px;line-height:1.15}
 
 .call{flex:none;background:var(--red);color:#fff;border-radius:10px;padding:4px 12px;display:flex;align-items:center;gap:10px;min-height:40px}
 .call b{flex:none;font-size:22px;font-weight:800;white-space:nowrap;line-height:1.2}
@@ -61,8 +59,25 @@ button:disabled{opacity:.4}
 
 .foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .foot button{min-height:50px;font-size:18px;font-weight:800;border-width:2px}
-#win{border-color:var(--ok);color:var(--ok);background:#12312a}
-#lose{border-color:var(--red);color:#ff8a94;background:#3a141a}
+#done{grid-column:1/-1;border-color:var(--ok);color:#0f1923;background:var(--ok)}
+.play{display:none}
+.playing #shop,.playing #arm,.playing #kit,.playing #pred,.playing .foot,.playing #call{display:none}
+.playing .play{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;gap:2px;padding-bottom:4px}
+.play .qq{margin:8px 0 4px;color:var(--text);font-weight:700;font-size:14px}
+.play .qq small{color:var(--dim);font-weight:400}
+.pbuy{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px}
+.pbuy span{flex:1;color:var(--dim);line-height:1.4}
+.pbuy span b{color:var(--text)}
+.pbuy button{min-height:34px;font-size:13px;flex:none}
+.kills{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.kills button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:800}
+.kr{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.kr>span{flex:none;width:86px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr button{flex:1;min-height:38px;font-size:13px;max-width:90px}
+.kr button.keep{background:#12312a;border-color:var(--ok);color:var(--ok);font-weight:700}
+.kr button.used{color:var(--dim);border-style:dashed}
+#pPred{display:flex;justify-content:center;font-size:14px;margin-top:8px}
+#plant button.on,#alive button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
 
 .toast{position:fixed;left:50%;top:48px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:92vw;text-align:center;font-weight:600}
 .toast.show{opacity:1}
@@ -125,7 +140,7 @@ button:disabled{opacity:.4}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="app">
   <div class="top">
     <a href="./">‹ 戰術板</a>
     <div class="rinfo"><b>第 <span class="num" id="rnd">1</span> 局</b><button class="side" id="side" aria-label="改攻守"></button><span class="num" id="score">0:0</span><span class="dim" id="streak"></span></div>
@@ -136,7 +151,6 @@ button:disabled{opacity:.4}
   <div class="mehead">
     <button class="av empty" id="myAv" aria-label="選角色">角色</button>
     <button class="money" id="myMoney" aria-label="改錢"><b class="num lf" id="myLeft">800</b><span class="st"> 剩 ／ 開始 <span class="num" id="myStart">800</span></span></button>
-    <div class="kill"><button data-adj="-200">−200</button><button data-adj="200">擊殺<br>+200</button></div>
   </div>
   <div class="team" id="team" aria-label="隊友的錢"></div>
   <section class="call" id="call" aria-live="polite"><b id="callT">—</b><span id="callW"></span></section>
@@ -145,15 +159,22 @@ button:disabled{opacity:.4}
   <div class="row arm" id="arm"></div>
   <div class="row kit" id="kit"></div>
   <div class="pred" id="pred"></div>
-  <div class="foot"><button id="win">這局贏了</button><button id="lose">這局輸了</button></div>
+  <div class="foot"><button id="done">✓ 買好了</button></div>
+  <section class="play" id="play" aria-live="polite">
+    <div class="pbuy"><span id="pBought"></span><button id="pBack">‹ 改買的</button></div>
+    <div class="qq">這局</div><div class="seg" id="winSeg"><button data-v="1">贏了</button><button data-v="0">輸了</button></div>
+    <div class="by" id="pBy"></div>
+    <div id="plantBox"><div class="qq">有下包嗎？</div><div class="seg" id="plant"><button data-v="1">有下包</button><button data-v="0">沒有</button></div></div>
+    <div class="qq">我活著嗎？</div><div class="seg" id="alive"><button data-v="1">我活著</button><button data-v="0">我死了</button></div>
+    <div class="qq">我殺了幾個 <small>每個 +200，不確定就先略過</small></div><div class="kills" id="kills"></div>
+    <div id="pKitBox"><div class="qq">技能還剩幾個 <small>點一下切換「還在／用掉」</small></div><div id="pKit"></div></div>
+    <div id="pPred"></div>
+    <div class="err" id="pErr"></div>
+    <button class="go" id="pNext" style="margin-top:6px">下一局 →</button>
+  </section>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<div class="sheet" id="endSheet"><div class="card">
-  <h3 id="endTitle">第 1 局打完了</h3><div class="sub">選完按「下一局」，錢會自動算好</div>
-  <div class="qq">這局</div><div class="seg" id="winSeg"><button data-v="1">贏了</button><button data-v="0">輸了</button></div>
-  <div class="by" id="endBy"></div>
-  <div id="plantBox"><div class="qq">有下包嗎？</div><div class="seg" id="plant"><button data-v="1">有下包</button><button data-v="0">沒有</button></div></div>
   <div class="qq">你活下來了嗎？</div>
   <div class="seg" id="alive"><button data-v="1">我活著</button><button data-v="0">我死了</button></div>
   <div class="err" id="endErr"></div>
@@ -272,10 +293,11 @@ function money(c){
     const nowP=d.p||P, nowA=d.a||A;
     if(r>=c) return{start,spent,left:start-spent,P,A,nowP,nowA,d,st};
     const e=S.ev[r]; st=e.win?0:st+1;
-    cr=clamp(start-spent+(e.win?3000:(e.alive?1000:LB[Math.min(st,3)-1]))+(e.plant?300:0));
+    cr=clamp(start-spent+(e.win?3000:(e.alive?1000:LB[Math.min(st,3)-1]))+(e.plant?300:0)+(e.kills||0)*200);
     P=e.alive?nowP:null; A=e.alive?nowA:null;
   }
 }
+const held=c=>(c===1||c===13)?{}:(S.ev[c-1]?.keep||{});   // 上一局沒用掉、留到這局的技能
 const sideOf=r=>{const a=S.side0||'atk',b=a==='atk'?'def':'atk'; return r<=12?a:r<=24?b:(r%2?a:b)};
 
 /* ===== 這局怎麼買（只看自己的錢） ===== */
@@ -294,7 +316,8 @@ function decide(x,c){
 function suggest(x,D){
   const out={w:new Set(),a:null,k:{}}; let b=x.start;
   const kit=kitOf();
-  const buyK=m=>kit.forEach(k=>{if(k.m!==m||!k.c) return; let n=0; while(n<k.max&&b>=k.c){n++;b-=k.c} if(n) out.k[k.key]=n});
+  const H0=held(cur());
+  const buyK=m=>kit.forEach(k=>{if(k.m!==m||!k.c) return; const hv=H0[k.key]||0; let n=0; while(hv+n<k.max&&b>=k.c){n++;b-=k.c} if(n) out.k[k.key]=n});
   const addW=id=>{const c=wCost(id); if(wOf(id)&&b>=c){out.w.add(id);b-=c;return true} return false};
   const addA=k=>{if(b>=ARM[k].cost){out.a=k;b-=ARM[k].cost;return true} return false};
   if(D.mode==='pistol'){ addA('light'); buyK('must'); buyK('if'); return out; }
@@ -321,14 +344,16 @@ function render(){
   $('myStart').textContent=f(X.start);
   $('callT').textContent=D.call; $('callW').textContent=D.why;
   $('call').className='call '+({eco:'eco',half:'half',last:'last'}[D.mode]||'');
-  drawShop(); drawArm(); drawKit(); drawPred(c); drawTeam();
+  const playing=S.play===c; $('app').classList.toggle('playing',playing);
+  if(playing) drawPlay(); else { drawShop(); drawArm(); drawKit(); drawPred(c); }
+  drawTeam();
   save(); pushMe();
 }
 function itemBtn(attrs,cls,name,price,badge){
   return `<button class="it ${cls}" ${attrs}>${badge?`<span class="bd">${badge}</span>`:''}<span class="n">${esc(name)}</span><span class="p num">${price}</span></button>`;
 }
 function drawShop(){
-  const d=X.d, cols=COLS.map(([h,cats])=>W.filter(w=>cats.includes(w.cat)).sort((p,q)=>cats.indexOf(p.cat)-cats.indexOf(q.cat)||p.cost-q.cost));
+  const d=X.d, cols=COLS.map(([h,cats])=>W.filter(w=>cats.includes(w.cat)&&w.cost>0).sort((p,q)=>cats.indexOf(p.cat)-cats.indexOf(q.cat)||p.cost-q.cost));
   const rows=Math.max(...cols.map(c=>c.length));
   const shop=$('shop'); shop.style.gridTemplateRows=`14px repeat(${rows},minmax(30px,1fr))`;
   let h='';
@@ -348,9 +373,10 @@ function drawKit(){
   const kit=kitOf(), d=X.d, el=$('kit');
   el.style.setProperty('--n',Math.max(1,kit.length));
   if(!S.agent){ el.innerHTML=`<button class="it" id="pickAg" style="grid-column:1/-1"><span class="n">選角色後這裡會出現技能</span><span class="p">點我選角色</span></button>`; return; }
-  el.innerHTML=(kit.length?kit.map(k=>{ const n=d.k?.[k.key]||0, sg=SG.k[k.key]||0, can=n>0||X.left>=k.c;
+  const H0=held(cur());
+  el.innerHTML=(kit.length?kit.map(k=>{ const n=d.k?.[k.key]||0, hv=H0[k.key]||0, sg=SG.k[k.key]||0, can=n>0||(hv+n<k.max&&X.left>=k.c);
       const name=(k.key==='★'?'':k.key+' ')+k.tw;
-      return itemBtn(`data-k="${esc(k.key)}"`,`${n?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,`${n}/${k.max}・${f(k.c)}`,sg>n?'建議 '+sg:''); }).join('')
+      return itemBtn(`data-k="${esc(k.key)}"`,`${n||hv?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,`${hv+n}/${k.max}・${f(k.c)}`,sg>n?'建議買 '+sg:hv?'手上 '+hv:''); }).join('')
     :`<div class="it" style="grid-column:1/-1;opacity:.6"><span class="n">這個角色沒有要花錢的技能</span></div>`)
     +`<button class="gear" id="kitGear" aria-label="技能設定">⚙</button>`;
 }
@@ -379,12 +405,10 @@ $('arm').addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(
 $('kit').addEventListener('click',e=>{
   if(e.target.closest('#pickAg')) return openAg();
   if(e.target.closest('#kitGear')) return openKit();
-  const b=e.target.closest('[data-k]'); if(!b) return; const key=b.dataset.k, k=kitOf().find(z=>z.key===key), n=X.d.k?.[key]||0;
-  if(n>=k.max) return setCart(d=>{d.k={...(d.k||{}),[key]:0}});
+  const b=e.target.closest('[data-k]'); if(!b) return; const key=b.dataset.k, k=kitOf().find(z=>z.key===key), n=X.d.k?.[key]||0, hv=held(cur())[key]||0;
+  if(hv+n>=k.max) return n?setCart(d=>{d.k={...(d.k||{}),[key]:0}}):toast('手上已經滿了（上一局留下來的）');
   if(X.left<k.c) return n?setCart(d=>{d.k={...(d.k||{}),[key]:0}}):toast('錢不夠');
   setCart(d=>{d.k={...(d.k||{}),[key]:n+1}}); });
-document.querySelector('.kill').addEventListener('click',e=>{const b=e.target.closest('[data-adj]'); if(!b) return; const v=+b.dataset.adj;
-  snap(); const c=cur(); const d=S.rd[c]={...(S.rd[c]||{})}; d.adj=(d.adj||0)+v; render(); toast(v>0?'+200（擊殺）':'−200');});
 $('undo').onclick=()=>{ if(!H.length) return; S=JSON.parse(H.pop()); render(); toast('已復原上一步'); };
 
 /* 改錢 */
@@ -425,32 +449,45 @@ $('kitList').addEventListener('change',e=>{ const inp=e.target.closest('[data-kc
 function fixCart(){ const c=cur(), d=S.rd[c]; if(!d) return; const kit=kitOf(); for(const key in d.k||{}){const z=kit.find(q=>q.key===key); d.k[key]=z?Math.min(d.k[key],z.max):0;} d.sp=costOf(d); }
 
 /* ===== 這局結束 ===== */
-let endWin=false, endPlant=null, endAlive=null;
-let endRound=0;
-function openEnd(win,remote){ const c=cur(), atk=sideOf(c)==='atk'; endRound=c; endWin=win; endPlant=atk?null:0; endAlive=null;
-  if(remote){ endWin=remote.win; if(atk) endPlant=remote.plant?1:0; }
-  $('endTitle').textContent='第 '+c+' 局打完了'; $('plantBox').style.display=atk?'':'none'; $('endErr').textContent='';
-  $('endBy').textContent=remote?byText(remote):''; endShow(); show('endSheet'); }
-function byText(e){ const m=ROOM?.members?.[e.by]; return (e.by===ME.id?'你':(m?.name||'隊友'))+' 按了「'+(e.win?'贏':'輸')+'」'+(e.plant?'・有下包':'')+'（按錯可以改）'; }
-function endShow(){
-  document.querySelectorAll('#winSeg button').forEach(b=>b.classList.toggle('on',endWin!==null&&+b.dataset.v===+endWin));
-  document.querySelectorAll('#plant button').forEach(b=>b.classList.toggle('on',endPlant!==null&&+b.dataset.v===endPlant));
-  document.querySelectorAll('#alive button').forEach(b=>b.classList.toggle('on',endAlive!==null&&+b.dataset.v===endAlive));
+/* ===== 買好了 → 這局進行中：輸贏、下包、存活、擊殺、技能剩幾個 ===== */
+function pend(){ const c=cur(); if(!S.pend||S.pend.r!==c) S.pend={r:c,win:null,plant:sideOf(c)==='atk'?null:false,alive:null,kills:0,keep:{},by:null}; return S.pend; }
+function totalK(){ const c=cur(), hv=held(c), d=S.rd[c]||{}, out={}; kitOf().forEach(k=>{ const t=(hv[k.key]||0)+(d.k?.[k.key]||0); if(t) out[k.key]=t; }); return out; }
+function drawPlay(){
+  const c=cur(), P=pend(), d=X.d, atk=sideOf(c)==='atk';
+  const gun=wOf(X.nowP), arm=X.nowA?ARM[X.nowA]:null, sd=d.s?wOf(d.s):null, kit=kitOf(), tk=totalK();
+  const ks=kit.filter(k=>tk[k.key]).map(k=>(k.key==='★'?'':k.key)+k.tw+'×'+tk[k.key]).join('、');
+  $('pBought').innerHTML='第 '+c+' 局 '+(atk?'進攻':'防守')+'・<b>'+esc([gun?.tw||'標配',sd?.tw,arm?.tw].filter(Boolean).join('＋'))+'</b>'+(ks?'<br>'+esc(ks):'');
+  const on=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',v!==null&&v!==undefined&&+b.dataset.v===+v));
+  on('winSeg',P.win); on('plant',P.plant); on('alive',P.alive);
+  $('plantBox').style.display=atk?'':'none';
+  $('pBy').textContent=P.by?nameOf(P.by)+' 按了「'+(P.win?'贏':'輸')+'」（按錯可以改）':'';
+  $('kills').innerHTML=[0,1,2,3,4,5].map(n=>`<button data-kn="${n}" class="${P.kills===n?'on':''}">${n}</button>`).join('');
+  const rows=kit.filter(k=>tk[k.key]).map(k=>{ const t=tk[k.key], kp=Math.min(P.keep[k.key]||0,t);
+    return `<div class="kr"><span>${esc((k.key==='★'?'':k.key+' ')+k.tw)}</span>${Array.from({length:t},(_,i)=>`<button data-kk="${esc(k.key)}" data-i="${i}" class="${i<kp?'keep':'used'}">${i<kp?'還在':'用掉'}</button>`).join('')}</div>`; }).join('');
+  $('pKitBox').style.display=rows?'':'none'; $('pKit').innerHTML=rows;
+  if(P.win!==null&&P.alive!==null&&c!==12&&c!==24&&c<25){ const st=P.win?0:X.st+1;
+    const nx=clamp(X.left+(P.win?3000:(P.alive?1000:LB[Math.min(st,3)-1]))+(P.plant?300:0)+P.kills*200);
+    $('pPred').innerHTML='下一局你會有 <b class="num" style="margin-left:6px">'+f(nx)+'</b>'; } else $('pPred').textContent='';
 }
-$('winSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; endWin=!!+b.dataset.v; $('endErr').textContent=''; endShow();});
-$('plant').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; endPlant=+b.dataset.v; $('endErr').textContent=''; endShow();});
-$('alive').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; endAlive=+b.dataset.v; $('endErr').textContent=''; endShow();});
-$('endGo').onclick=()=>{
-  if(endPlant===null){ $('endErr').textContent='先選有沒有下包'; return; }
-  if(endAlive===null){ $('endErr').textContent='先選你有沒有活下來'; return; }
-  if(endWin===null){ $('endErr').textContent='先選這局贏還是輸'; return; }
-  snap(); const c=cur(); S.ev[c]={win:!!endWin,plant:!!endPlant,alive:!!endAlive};
-  hide('endSheet'); render(); toast('第 '+(c+1)+' 局開始，你有 '+f(X.start));
-  roomPost('shared',{round:c,win:!!endWin,plant:!!endPlant});
-  setTimeout(checkBehind,300);
+$('done').onclick=()=>{ snap(); S.play=cur(); pend(); render(); toast('打完這局再來選輸贏'); };
+$('pBack').onclick=()=>{ S.play=0; render(); };
+const setP=(fn)=>{ fn(pend()); $('pErr').textContent=''; render(); };
+$('winSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.win=!!+b.dataset.v; P.by=null;}); roomPost('shared',{round:cur(),win:pend().win,...(pend().plant!==null?{plant:pend().plant}:{})});});
+$('plant').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.plant=!!+b.dataset.v;}); if(pend().win!==null) roomPost('shared',{round:cur(),win:pend().win,plant:pend().plant});});
+$('alive').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.alive=!!+b.dataset.v;});});
+$('kills').addEventListener('click',e=>{const b=e.target.closest('[data-kn]'); if(!b) return; setP(P=>{P.kills=+b.dataset.kn;});});
+$('pKit').addEventListener('click',e=>{const b=e.target.closest('[data-kk]'); if(!b) return; const key=b.dataset.kk, i=+b.dataset.i;
+  setP(P=>{ const kp=P.keep[key]||0; P.keep={...P.keep,[key]:i<kp?i:i+1}; }); });
+$('pNext').onclick=()=>{
+  const P=pend(), c=cur();
+  if(P.win===null){ $('pErr').textContent='先選這局贏還是輸'; return; }
+  if(P.plant===null){ $('pErr').textContent='先選有沒有下包'; return; }
+  if(P.alive===null){ $('pErr').textContent='先選你有沒有活下來'; return; }
+  const tk=totalK(), keep={}; for(const k in tk){ const n=Math.min(P.keep[k]||0,tk[k]); if(n) keep[k]=n; }
+  snap(); S.ev[c]={win:P.win,plant:!!P.plant,alive:P.alive,kills:P.kills,keep}; S.pend=null; S.play=0;
+  render(); toast('第 '+(c+1)+' 局開始，你有 '+f(X.start));
+  roomPost('shared',{round:c,win:P.win,plant:!!P.plant});
 };
-$('win').onclick=()=>openEnd(true, null);
-$('lose').onclick=()=>openEnd(false, null);
 
 /* 選單 */
 $('menuBtn').onclick=()=>{ endConfirm=false; $('mEnd').textContent='🏁 結束這場比賽';
@@ -481,13 +518,13 @@ function drawTeam(){
   const el=$('team'); if(!S.room||!ROOM){ el.innerHTML=''; return; }
   const c=cur(), t=Date.now()/1000, list=mateList().sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant')).slice(0,4);
   el.innerHTML=list.length?list.map(m=>{ const a=agentOf(m.agent), gun=m.p?wOf(m.p):null, okm=(gun&&isRifle(m.p))||m.left>=RP()+ARM.heavy.cost;
-      const sub=m.round!==c?'第 '+m.round+' 局':gun?gun.tw:'沒買槍';
+      const sub=(m.round===c&&m.ph==='play'?'✓ ':'')+(m.round!==c?'第 '+m.round+' 局':gun?gun.tw:'標配');
       return `<div class="tm ${okm?'ok':m.left<RP()?'low':''} ${t-m.t>60?'old':''}" title="${esc(m.name)}"><img src="${esc(a?.icon||m.av||'')}" alt=""><div><b class="num">${f(m.left)}</b><small class="${!gun&&m.round===c?'nogun':''}">${esc(m.name)}・${esc(sub)}</small></div></div>`; }).join('')
     :`<div class="tm" style="grid-column:1/-1;justify-content:center"><small>等隊友加入…（隊友打開經濟板按「開始比賽」就會出現）</small></div>`;
 }
 function pushMe(){
   if(!S.room||!ME.token||!X) return;
-  const me={agent:S.agent,round:cur(),start:X.start,left:X.left,p:X.nowP||null,a:X.nowA||null}, s=JSON.stringify(me);
+  const me={agent:S.agent,round:cur(),start:X.start,left:X.left,p:X.nowP||null,a:X.nowA||null,ph:S.play===cur()?'play':'buy'}, s=JSON.stringify(me);
   if(s===lastMe) return; lastMe=s;
   clearTimeout(pushMe.t); pushMe.t=setTimeout(()=>roomPost('me',me),400);
 }
@@ -513,13 +550,16 @@ function applyRoom(r){
   }
   for(const k in S.ev) if(!r.ev[k]) roomPost('shared',{round:+k,win:S.ev[k].win,plant:S.ev[k].plant});
   if(changed) render(); else drawTeam();
-  if($('endSheet').classList.contains('show') && r.ev[endRound] && endAlive===null){ const e=r.ev[endRound]; endWin=e.win; if(sideOf(endRound)==='atk') endPlant=e.plant?1:0; $('endBy').textContent=byText(e); endShow(); }
   checkBehind();
 }
 const nameOf=u=>u===ME.id?'你':(ROOM?.members?.[u]?.name||'隊友');
-function checkBehind(){   // 隊友已經按了這局輸贏：跳出來問你活著沒
-  const c=cur(), e=ROOM?.ev?.[c];
-  if(e && S.started && !$('endSheet').classList.contains('show') && !FLOW && !document.querySelector('.sheet.show:not(#endSheet)')) openEnd(e.win, e);
+function checkBehind(){   // 隊友已經按了這局輸贏：帶進「這局進行中」
+  const c=cur(), e=ROOM?.ev?.[c]; if(!e||!S.started) return;
+  const P=pend(); let ch=false;
+  if(P.win!==e.win){ P.win=e.win; P.by=e.by===ME.id?null:e.by; ch=true; }
+  if(sideOf(c)==='atk' && P.plant!==e.plant && (P.plant===null||e.by!==ME.id)){ P.plant=e.plant; ch=true; }
+  if(S.play!==c){ S.play=c; ch=true; if(e.by!==ME.id) toast(nameOf(e.by)+' 按了「'+(e.win?'贏':'輸')+'」，選一下你活著沒'); }
+  if(ch) render();
 }
 async function poll(){
   clearTimeout(pollT);
