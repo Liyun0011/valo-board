@@ -24,6 +24,7 @@ button:disabled{opacity:.4}
 .side{border-radius:4px;padding:0 7px;font-size:12.5px;font-weight:700}
 .side.atk{background:rgba(255,70,85,.18);color:#ff8a94}.side.def{background:rgba(63,211,163,.15);color:var(--ok)}
 .top button{min-height:36px;padding:0 10px;flex:none}
+.top .endb{font-size:13px}.top .endb.sure{background:var(--red);border-color:var(--red);color:#fff;font-weight:800}
 
 .adj{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .adj button{min-height:30px;padding:0;font-size:13px;font-weight:700}
@@ -170,7 +171,7 @@ button:disabled{opacity:.4}
     <a href="./">‹ 戰術板</a>
     <div class="rinfo"><b>第 <span class="num" id="rnd">1</span> 局</b><button class="side" id="side" aria-label="改攻守"></button><span class="num" id="score">0:0</span><span class="dim" id="streak"></span></div>
     <button id="undo" aria-label="復原">↶</button>
-    <button id="menuBtn" aria-label="選單">⋯</button>
+    <button id="endBtn" class="endb">🏁 結束</button>
   </div>
 
   <div class="mehead">
@@ -235,15 +236,6 @@ button:disabled{opacity:.4}
   <div class="big num" id="padVal">0</div>
   <div class="pad" id="pad"></div>
   <button class="go" id="padGo">好了</button>
-</div></div>
-
-<div class="sheet" id="menuSheet"><div class="card menu">
-  <h3>選單</h3><div class="sub" id="menuSub">只算你自己的錢，資料存在這支手機</div>
-  <button id="mAg">👤 換角色</button>
-  <button id="mSide">⚔🛡 改攻守</button>
-  <button id="mKit">⚙ 技能設定（價格、一定買／有錢才買）</button>
-  <button id="mEnd">🏁 結束這場比賽</button>
-  <button data-close>關閉</button>
 </div></div>
 
 <script>
@@ -537,13 +529,11 @@ $('pNext').onclick=()=>{
 };
 
 /* 選單 */
-$('menuBtn').onclick=()=>{ endConfirm=false; $('mEnd').textContent='🏁 結束這場比賽';
-  $('menuSub').textContent=S.room?'跟隊友同一場：攻守、輸贏會一起同步':(ME.token?'單人（沒有連上隊友）':'單人：只算你自己的錢（到戰術板登入就能看到隊友）'); show('menuSheet'); };
-$('mAg').onclick=()=>{ hide('menuSheet'); openAg(); };
-$('mKit').onclick=()=>{ hide('menuSheet'); openKit(); };
-$('mSide').onclick=()=>{ hide('menuSheet'); openSide(); };
-let endConfirm=false;
-$('mEnd').onclick=()=>{ if(!endConfirm){ endConfirm=true; $('mEnd').textContent='⚠ 再按一次確定結束（錢會歸零重來）'; return; } endMatch(); };
+let endT=null;
+$('endBtn').onclick=()=>{ const b=$('endBtn');
+  if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='再按一次結束'; clearTimeout(endT);
+    endT=setTimeout(()=>{ b.classList.remove('sure'); b.textContent='🏁 結束'; },3000); return; }
+  clearTimeout(endT); b.classList.remove('sure'); b.textContent='🏁 結束'; endMatch(); };
 function show(id){$(id).classList.add('show')} function hide(id){$(id).classList.remove('show')}
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{ if((e.target===s&&!s.hasAttribute('data-lock'))||e.target.closest('[data-close]')) hide(s.id); }));
 
@@ -659,7 +649,7 @@ document.querySelector('.sidebig').addEventListener('click',e=>{ const b=e.targe
   snap(); S.side0=s0; hide('sideSheet'); render(); roomPost('shared',{side0:s0}); });
 function endMatch(){
   if(S.room&&ME.token) api('POST','/api/room/leave',{id:S.room}).catch(()=>{});
-  const ag=S.agent; S=blank(); S.agent=ag; H=[]; ROOM=null; hide('menuSheet'); render(); showStart();
+  const ag=S.agent; S=blank(); S.agent=ag; H=[]; ROOM=null; render(); showStart();
 }
 
 /* ===== 遊戲資料：角色、繁中槍名、價格（有快取，下次打開更快） ===== */
