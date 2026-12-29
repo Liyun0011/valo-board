@@ -49,6 +49,13 @@ select{height:36px;background:var(--panel2);border:0;border-radius:6px;padding:0
 body.scope-team #topbar{background:#1d1b33;border-bottom-color:var(--team)}
 body.scope-team #stage::after{content:"";position:absolute;inset:0;border:3px solid var(--team);pointer-events:none;z-index:3}
 .si.team{box-shadow:inset 3px 0 0 var(--team)}
+/* 進攻／防守：地圖底色和左上角標籤（外框留給私人／共同） */
+body.side-atk #stage{background:radial-gradient(circle at 50% 45%,#2a1d26 0,#0f1923 72%)}
+body.side-def #stage{background:radial-gradient(circle at 50% 45%,#16302f 0,#0f1923 72%)}
+#sideTag{position:absolute;left:12px;top:12px;z-index:4;pointer-events:auto;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:900;letter-spacing:.05em;border:1px solid}
+body.side-atk #sideTag{background:rgba(255,70,85,.18);color:#ff8f99;border-color:var(--red)}
+body.side-def #sideTag{background:rgba(54,214,195,.16);color:var(--ally);border-color:var(--ally)}
+body.viewing #sideTag{pointer-events:none}
 /* 下拉選單 */
 .menuWrap{position:relative;display:inline-flex}
 .menu{display:none;position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;flex-direction:column;gap:4px;z-index:40;min-width:230px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -331,6 +338,7 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
         <button class="tool" data-al="cancel">取消</button><button class="tool primary" data-al="done">完成</button>
       </div>
       <div id="hint"><span id="hintText"></span><button id="hintReset" style="display:none">還原此地圖</button><button id="hintCancel">取消</button></div>
+      <button id="sideTag" title="點一下切換進攻／防守"></button>
       <div id="zoomCtl">
         <button class="ibtn" id="zIn" title="放大">＋</button>
         <button class="ibtn" id="zOut" title="縮小">－</button>
@@ -1029,7 +1037,8 @@ function renderAll(){
   const s=curStrat(), m=curMap(); if(!s||!m) return;
   $('stratName').value = s.name; updScope(s);
   $('mapSel').value = m.id; $('mapSel').disabled = !!S.shared;
-  setSeg('sideSeg', s.side); setSeg('langSeg', S.ui.lang); setSeg('teamSeg', S.ui.team);
+  setSeg('sideSeg', s.side); document.body.classList.toggle('side-def', s.side==='def'); document.body.classList.toggle('side-atk', s.side!=='def');
+  $('sideTag').textContent = s.side==='def' ? '🛡 防守方' : '⚔ 進攻方'; setSeg('langSeg', S.ui.lang); setSeg('teamSeg', S.ui.team);
   const tb=$('teamSeg').querySelectorAll('button'); const me=s.side==='def'?['防守','守']:['進攻','攻'], en=s.side==='def'?['進攻','攻']:['防守','守'];
   tb[0].innerHTML=`<span class="long">${me[0]}</span><span class="short">${me[1]}</span><span class="tag">(我)</span><span class="mo">我</span>`; tb[0].title=me[0]+'方（我方）';
   tb[1].innerHTML=`<span class="long">${en[0]}</span><span class="short">${en[1]}</span><span class="tag">(敵)</span><span class="mo">敵</span>`; tb[1].title=en[0]+'方（敵方）';
@@ -1730,6 +1739,7 @@ function switchMap(id){
   const n=newStrat(id, null, s?.side, scope); S.curId=n.id; markDirty(); openStrat(n.id); toast(`${m.tw||m.en} 還沒有戰術，已新建一套`);
 }
 $('mapSel').addEventListener('change', e=>switchMap(e.target.value));
+$('sideTag').onclick=()=>{ if(S.shared) return; curStrat().side = curStrat().side==='def'?'atk':'def'; markDirty(); renderAll(); fitView(); };
 $('sideSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; curStrat().side=b.dataset.v; markDirty(); renderAll(); fitView(); };
 $('langSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.ui.lang=b.dataset.v; lsSet(LS_UI,S.ui); setSeg('langSeg',S.ui.lang); renderCallouts(); };
 
