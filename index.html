@@ -195,6 +195,32 @@ body.dockmin .agentsWrap, body.dockmin #abilityRow{display:none}
 .linkOpts label{display:flex;align-items:center;gap:8px}
 .linkWarn{font-size:12px;line-height:1.6;color:#ffb4a8;background:rgba(255,70,85,.08);border:1px solid rgba(255,70,85,.3);border-radius:8px;padding:8px 10px;margin-bottom:10px}
 #cfmText{white-space:pre-line}
+img.av{border-radius:50%;object-fit:cover;background:var(--panel2);flex:none;vertical-align:middle}
+#presence{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+#presence .pv{display:inline-flex;border-radius:50%;padding:1px;opacity:.55}
+#presence .pv.ed{opacity:1;box-shadow:0 0 0 2px var(--ally,#36d6c3)}
+#presence .pvt{font-size:11px;color:var(--ally,#36d6c3);margin-left:4px}
+#acctBtn{display:inline-flex;align-items:center;gap:6px;padding:0 8px;font-size:13px}
+#acctBtn img.av{width:24px;height:24px}
+#acctBtn .nm{display:none}
+@media (min-width:1500px){ #acctBtn .nm{display:inline} }
+@media (max-width:600px){ #acctBtn{padding:0 4px} }
+.acctRow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.acctRow b{font-size:15px}
+.badge.adm{background:#ffb02e;color:#1b1b1b}
+.bigcode{font:700 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:6px;text-align:center;margin:4px 0}
+#loginQR{display:block;margin:6px auto;width:min(240px,64vw);height:auto;image-rendering:pixelated;border-radius:8px}
+.loginBtns{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.loginBtns .tool{height:44px;font-size:15px;justify-content:center}
+.dc{background:#5865f2!important;border-color:#5865f2!important;color:#fff!important}
+.mem{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.mem .n{flex:1;min-width:0}
+.mem .n small{display:block;color:var(--dim);font-size:11px}
+.mem button{height:28px;padding:0 8px;font-size:12px}
+.trash summary{cursor:pointer;color:var(--dim);font-size:13px;padding:8px 12px}
+.trash .si{opacity:.75}
+.si small img.av{width:14px;height:14px;margin:-2px 3px 0 0}
+#calList.locked{opacity:.75}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 @media (max-width:480px){ .grid2{grid-template-columns:minmax(0,1fr);gap:0} }
 .btns{display:flex;gap:6px;flex-wrap:wrap}
@@ -231,6 +257,7 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
     <span class="brand">VALO 戰術板</span>
     <span id="scopeChip" title="這套戰術存放的位置" style="font-size:12px;padding:3px 8px;border-radius:999px;background:var(--panel2);white-space:nowrap;cursor:pointer"></span>
     <input id="stratName" placeholder="戰術名稱" maxlength="60">
+    <span id="presence" style="display:none"></span>
     <span id="saveStatus"></span>
     <button class="ibtn" id="btnSyncNow" title="立即同步" style="display:none;min-width:30px;height:30px;font-size:15px">⟳</button>
     <span class="spacer"></span>
@@ -240,6 +267,7 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
     <div class="seg side" id="sideSeg"><button data-v="atk">進攻</button><button data-v="def">防守</button></div>
     <div class="seg" id="langSeg"><button data-v="zh">中</button><button data-v="en">EN</button><button data-v="off">隱藏</button></div>
     <button class="ibtn" id="btnEditCallouts" title="拖曳調整地名位置">✥ 地名</button>
+    <button class="ibtn" id="acctBtn" title="帳號">登入</button>
     <button class="ibtn" id="btnSettings" title="設定與同步">⚙</button>
   </header>
 
@@ -335,6 +363,11 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
   <div class="card">
     <div class="ph"><h2>設定</h2><button class="ibtn" data-close>✕</button></div>
     <div class="body">
+      <div class="sec" id="acctSec">
+        <h3>👤 帳號</h3>
+        <div id="acctBody"></div>
+        <div id="syncMsg"></div>
+      </div>
       <div class="sec">
         <h3>📐 技能範圍</h3>
         <p>單位都是公尺。技能範圍以「公尺」記錄，並依每張地圖的官方座標比例換算。這裡改的是預設大小；個別技能也可以在地圖上拖曳把手改大小（只影響那一個）。目前內建數值都是<b>未經驗證的估計值（待校準）</b>。沒有範圍的技能也可以在這裡自己選形狀。可以用「測距」工具對照遊戲內實際距離再修正；修改過的會標記為「自訂」並一起同步。</p>
@@ -359,39 +392,10 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
         <p id="gameVer">遊戲版本一更新，網站會自動重新下載地圖與特務資料。如果地圖看起來還是舊的，可以手動重新下載。</p>
         <div class="btns"><button class="tool" id="btnReloadData">重新下載地圖與特務資料</button></div>
       </div>
-      <details class="sec personal" id="personalSec">
-        <summary><span>🔒 個人設定：雲端同步</span><small id="syncSummary"></small></summary>
-        <div style="margin-top:10px">
-        
-        <div class="linkBox">
-          <b>📱 不想打權杖？</b>在已經設定好的裝置按「連結其他裝置」，新裝置用相機掃 QR code，或把連結傳給自己再點開，就會自動填好。
-          <div class="btns" style="margin-top:8px"><button class="tool primary" id="linkMake">📱 連結其他裝置</button><button class="tool" id="linkPaste">貼上連結</button></div>
-        </div>
-        <p>戰術會一直自動存在這台裝置。填好下面資料後，也會自動同步到你的私人 GitHub 儲存庫，iPad 和電腦就能讀到同一份。存取權杖只存在這台裝置的瀏覽器裡，不會寫進網站程式碼。</p>
-        <div class="grid2">
-          <div class="field"><label>GitHub 帳號</label><input id="ghOwner" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GitHub 帳號名"></div>
-          <div class="field"><label>資料儲存庫名稱</label><input id="ghRepo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="valo-strats-data"></div>
-        </div>
-        <div class="field"><label>存取權杖（Fine-grained token）</label><input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></div>
-        <div class="btns">
-          <button class="tool primary" id="ghSave">儲存並連線</button>
-          <button class="tool" id="ghSyncNow">立即同步</button>
-          <button class="tool" id="ghForget">移除此裝置的權杖</button>
-        </div>
-        <div id="syncMsg"></div>
-        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 12px">
-        <h3 style="margin:0 0 6px;font-size:14px">👥 隊伍共同戰術庫</h3>
-        <p>連上隊伍的共同儲存庫後，放在「共同」的戰術隊友都能看到、一起修改（約每 10 秒同步一次）。這裡要用<b>另一把</b>專門給隊伍儲存庫的權杖。</p>
-        <div class="field"><label>你的名字（顯示給隊友看是誰改的）</label><input id="nickName" maxlength="20" placeholder="你的名字（DC 名字）"></div>
-        <div class="grid2">
-          <div class="field"><label>組織名稱</label><input id="ghtOwner" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="valo-coordinate"></div>
-          <div class="field"><label>共同儲存庫名稱</label><input id="ghtRepo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="team-strats"></div>
-        </div>
-        <div class="field"><label>隊伍權杖（Fine-grained token）</label><input id="ghtToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></div>
-        <div class="btns"><button class="tool primary" id="ghtSave">儲存並連線</button><button class="tool" id="ghtForget">中斷隊伍連線</button></div>
-        <div id="teamMsg" style="font-size:12px;margin-top:6px;color:var(--dim);white-space:pre-wrap"></div>
+      <div class="sec" id="adminSec" style="display:none">
+        <h3>🛠 管理（只有你看得到）</h3>
+        <div id="adminBody" style="font-size:13px;color:var(--dim)">讀取中…</div>
       </div>
-      </details>
       <div class="sec">
         <h3>ℹ️ 關於</h3>
         <p>私人非商業用途的戰術白板。地圖、地名、特務與技能圖示來自社群維護的 valorant-api.com；VALORANT 為 Riot Games 的商標，本網站與 Riot Games 無關。</p>
@@ -436,15 +440,23 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
     <div class="btns" style="justify-content:flex-end"><button class="tool" id="pmReset">還原預設</button><button class="tool" id="pmCancel">取消</button><button class="tool primary" id="pmOk">儲存</button></div></div>
   </div>
 </div>
-<div class="modal" id="linkModal">
+<div class="modal" id="loginModal">
   <div class="card" style="width:min(420px,100%)">
-    <div class="ph"><h2>📱 連結其他裝置</h2><button class="ibtn" data-close>✕</button></div>
+    <div class="ph"><h2>登入</h2><button class="ibtn" data-close>✕</button></div>
     <div class="body">
-      <div class="linkWarn">⚠ 這個 QR code／連結裡有你的<b>存取權杖</b>，等於鑰匙。只給<b>你自己的裝置</b>用；傳連結時請傳給自己（LINE Keep、DC 私訊自己），<b>不要傳到群組或給隊友</b>。隊友要用他自己的權杖。</div>
-      <div class="linkOpts" id="linkOpts"></div>
-      <canvas id="linkCanvas"></canvas>
-      <p style="margin:0 0 10px;color:var(--dim);font-size:12px;line-height:1.6;text-align:center">手機：用相機掃描這個 QR code，打開網頁後按「套用」。<br>電腦（不能掃）：在手機按「分享連結」或「複製連結」傳給自己，再到電腦點開連結；或在電腦的設定按「貼上連結」。</p>
-      <div class="btns" style="justify-content:center"><button class="tool primary" id="linkShare">分享連結</button><button class="tool" id="linkCopy">複製連結</button></div>
+      <div id="loginMain">
+        <p style="margin:0;line-height:1.7">登入後，你的戰術會<b>跟著帳號走</b>（換手機、換電腦都看得到），也能和隊友一起編輯<b>共同戰術</b>。只有隊伍 DC 伺服器裡、有隊伍身分組的人可以登入。</p>
+        <div class="loginBtns"><button class="tool primary dc" id="loginDiscord">用 Discord 登入</button><button class="tool" id="loginOther">用其他裝置登入（QR code／數字）</button></div>
+        <p style="margin:0;font-size:12px;color:var(--dim);line-height:1.6">Discord 只會告訴戰術板你是誰，不會給我們你的密碼，也不能讀你的訊息。沒登入也可以照常使用，戰術只存在這台裝置。</p>
+        <div id="loginErr" class="linkWarn" style="display:none;margin-top:10px"></div>
+      </div>
+      <div id="loginLink" style="display:none">
+        <p style="margin:0 0 4px;line-height:1.7">在<b>已經登入</b>的裝置上：<br>・手機：用相機掃這個 QR code<br>・電腦：⚙ 設定 › 帳號 ›「讓其他裝置登入」，輸入下面的數字</p>
+        <canvas id="loginQR"></canvas>
+        <div class="bigcode" id="loginCode">······</div>
+        <p id="loginLeft" style="margin:0 0 10px;text-align:center;font-size:12px;color:var(--dim)"></p>
+        <div class="btns" style="justify-content:center"><button class="tool" id="loginBack">‹ 返回</button></div>
+      </div>
     </div>
   </div>
 </div>
@@ -628,14 +640,14 @@ function liveStrats(){ return Object.values(S.db.strats).concat(Object.values(S.
 function newStrat(mapId, name, side, scope){
   const m = S.mapById[mapId] || S.maps.find(x=>x.en==='Ascent') || S.maps[0];
   const s = {id:uid(), name: name || `${m.en}｜新戰術`, map:m.id, side: side||'atk', objects:[], createdAt:Date.now(), updatedAt:Date.now()};
-  if(scope==='team' && teamReady()){ s.scope='team'; s.editedBy=S.ui.nick||''; S.team.strats[s.id]=s; } else S.db.strats[s.id]=s;
+  if(scope==='team' && teamReady()){ s.scope='team'; s.editedBy=S.ui.nick||''; if(srvReady()){ s.editedById=myId(); s.createdBy=myId(); } S.team.strats[s.id]=s; } else S.db.strats[s.id]=s;
   return s;
 }
 let saveTimer=null;
 function markDirty(){
   if(S.shared) return;
-  const s=curStrat(); if(s){ s.updatedAt=Date.now(); if(isTeam(s)) s.editedBy=S.ui.nick||''; }
-  persist();
+  const s=curStrat(); if(s){ s.updatedAt=Date.now(); if(isTeam(s)){ s.editedBy=S.ui.nick||''; if(srvReady()) s.editedById=myId(); } }
+  persist(); noteEditing();
 }
 function persist(){
   lsSet(LS_TEAM, S.team); scheduleTeamSync();
@@ -645,10 +657,96 @@ function persist(){
 }
 function setStatus(t, err){ const el=$('saveStatus'); el.textContent=t; el.classList.toggle('err',!!err); }
 
-/* ---------------- GitHub 同步 ---------------- */
+/* ---------------- 帳號與伺服器（Discord 登入） ---------------- */
+const LS_AUTH='vp_auth_v1', LS_SERVER='vp_server';
+const DEFAULT_SERVER='https://valo-board-server.onrender.com';
+(()=>{ try{ const q=new URLSearchParams(location.search).get('server'); if(q!==null){ q?localStorage.setItem(LS_SERVER,q):localStorage.removeItem(LS_SERVER); } }catch(e){} })();
+const SERVER=(()=>{ try{ return (localStorage.getItem(LS_SERVER)||DEFAULT_SERVER).replace(/\/+$/,''); }catch(e){ return DEFAULT_SERVER; } })();
+const AUTH=Object.assign({token:'', user:null}, lsGet(LS_AUTH,{}));
+const srvReady=()=>!!AUTH.token;
+const isAdmin=()=>srvReady() && !!AUTH.user?.admin;
+const myId=()=>AUTH.user?.id||'';
+const sharedLocked=()=>srvReady() && !isAdmin();
+function guardShared(){ if(sharedLocked()){ toast('這是全隊設定，只有管理員可以改'); return true; } return false; }
+const msg=(id,t)=>{ const el=document.getElementById(id); if(el) el.textContent=t; };
+async function api(method, path, body){
+  const h={}; if(AUTH.token) h.Authorization='Bearer '+AUTH.token; if(body!==undefined) h['Content-Type']='application/json';
+  let waking=false;
+  const slow=setTimeout(()=>{ waking=true; setStatus('☁ 伺服器啟動中…（最多約 1 分鐘）'); }, 3500);
+  let r;
+  try{ r=await fetch(SERVER+path,{method, headers:h, body:body!==undefined?JSON.stringify(body):undefined, cache:'no-store'}); }
+  finally{ clearTimeout(slow); }
+  if(waking) setStatus('☁ 伺服器已啟動');
+  const ns=r.headers.get('X-Session'); if(ns && AUTH.token){ AUTH.token=ns; lsSet(LS_AUTH,AUTH); }
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(r.status===401 && j && j.login && AUTH.token) logoutLocal(j.error||'登入已失效，請重新登入');
+  if(!r.ok){ const e=new Error((j&&j.error)||('伺服器回應 '+r.status)); e.status=r.status; e.body=j; throw e; }
+  return j;
+}
+function logoutLocal(why){
+  AUTH.token=''; AUTH.user=null; lsSet(LS_AUTH,AUTH);
+  Object.keys(srvState).forEach(k=>srvState[k]={v:null,data:null});
+  updAccount(); renderStratList(); renderPresence([]);
+  if(why) toast(why);
+}
+const srvState={personal:{v:null,data:null}, team:{v:null,data:null}, settings:{v:null,data:null}};
+const TRASH_MS=30*864e5;
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+function purgeOld(st){ const cut=Date.now()-TRASH_MS; for(const k of Object.keys(st||{})){ const s=st[k]; if(s && s.deleted && (s.updatedAt||0)<cut) delete st[k]; } return st; }
+// 不上傳空白戰術（雲端還沒有的）
+function uploadable(local, remote){ const out={}; for(const [k,s] of Object.entries(local||{})){ if(!s) continue; if(!s.deleted && !(s.objects||[]).length && !(remote&&remote[k])) continue; out[k]=s; } return out; }
+function afterMerge(before, teamToast){
+  if(S.booted && (!stratById(S.curId) || stratById(S.curId).deleted)){ const l=liveStrats(); S.curId = l[0]?.id || newStrat().id; openStrat(S.curId); }
+  if(stable(curStrat()||null)!==before && !S.shared){
+    const cs=curStrat(); renderAll(); if(!S.userMoved && !isTeam(cs)) fitView();
+    if(teamToast && isTeam(cs) && cs.editedById && cs.editedById!==myId()) toast(`${cs.editedBy||'隊友'} 更新了這套戰術`);
+  }
+  renderStratList();
+}
+async function srvSyncDoc(kind, getLocal, setLocal, opt={}){
+  const st=srvState[kind];
+  for(let a=0;a<4;a++){
+    let res=await api('GET','/api/doc/'+kind+(st.v&&a===0?'?v='+st.v:''));
+    if(res.same) res={version:st.v, data:st.data};
+    const remote=(res.data&&res.data.strats)||{};
+    const before=stable(curStrat()||null);
+    setLocal(purgeOld(mergeMaps(clone(remote), getLocal())));   // 複製一份，避免本機修改到快取的雲端版本
+    afterMerge(before, opt.toast);
+    const up=uploadable(getLocal(), remote);
+    if(stable(up)===stable(remote)){ st.v=res.version; st.data=res.data; return; }
+    const pr=await api('PUT','/api/doc/'+kind,{base:res.version, data:{version:1, strats:up}});
+    if(pr.conflict){ st.v=pr.version; st.data=pr.data; continue; }
+    st.v=pr.version; st.data=pr.data;
+    const b2=stable(curStrat()||null);
+    setLocal(purgeOld(mergeMaps(clone(pr.data.strats), getLocal())));
+    afterMerge(b2, false);
+    return;
+  }
+}
+const SETTINGS_KEYS=['calib','mapRot','calloutPos','mapImg'];
+async function srvSyncSettings(){
+  const st=srvState.settings;
+  let res=await api('GET','/api/doc/settings'+(st.v?'?v='+st.v:''));
+  if(res.same) res={version:st.v, data:st.data};
+  const remote=res.data||{}, before=stable(SETTINGS_KEYS.map(k=>S.db[k]));
+  if(isAdmin()){
+    SETTINGS_KEYS.forEach(k=>{ S.db[k]=mergeMaps(clone(remote[k]||{}), S.db[k]); });
+    const up=Object.fromEntries(SETTINGS_KEYS.map(k=>[k,S.db[k]]));
+    if(stable(up)!==stable(Object.fromEntries(SETTINGS_KEYS.map(k=>[k,remote[k]||{}])))){
+      const pr=await api('PUT','/api/doc/settings',{base:res.version, data:{version:1,...up}});
+      if(pr.conflict){ st.v=null; return srvSyncSettings(); }
+      res=pr;
+    }
+  } else SETTINGS_KEYS.forEach(k=>{ S.db[k]=JSON.parse(JSON.stringify(remote[k]||{})); });
+  st.v=res.version; st.data=res.data; lsSet(LS_DB,S.db);
+  if(stable(SETTINGS_KEYS.map(k=>S.db[k]))!==before && S.booted){ renderAll(); renderCalib(); renderAbilities(); }
+}
+
+/* ---------------- 同步（登入後經過伺服器；舊版直接連 GitHub 的方式保留給還沒登入的人） ---------------- */
 const GH = Object.assign({owner:'',repo:'',token:'',branch:'main',path:'strats.json'}, lsGet(LS_GH,{}));
 let syncTimer=null, syncing=false, syncAgain=false;
-const ghReady = () => !!(GH.owner && GH.repo && GH.token);
+const ghLegacy = () => !srvReady() && !!(GH.owner && GH.repo && GH.token);
+const ghReady = () => srvReady() || ghLegacy();
 function scheduleSync(delay=2500){ if(!ghReady()) return; clearTimeout(syncTimer); syncTimer=setTimeout(sync, delay); }
 const b64enc = s => { const b=new TextEncoder().encode(s); let bin=''; for(let i=0;i<b.length;i+=0x8000) bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(bin); };
 const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
@@ -681,7 +779,7 @@ async function ghPut(obj, sha, c=GH){
   try{ return (await r.json()).content?.sha; }catch(e){ return null; }
 }
 function mergeMaps(a={}, b={}){
-  const out = {};
+  const out = {}; a=a||{}; b=b||{};
   for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
     const x=a[k], y=b[k];
     out[k] = !x ? y : !y ? x : ((y.updatedAt||0) > (x.updatedAt||0) ? y : x);
@@ -699,7 +797,10 @@ async function sync(manual){
   if(syncing){ syncAgain=true; return; }
   syncing=true; setStatus('☁ 同步中…');
   try{
-    for(let attempt=0; attempt<3; attempt++){
+    if(srvReady()){
+      await srvSyncSettings();
+      await srvSyncDoc('personal', ()=>S.db.strats, v=>{ S.db.strats=v; lsSet(LS_DB,S.db); });
+    } else for(let attempt=0; attempt<3; attempt++){
       const {data, sha} = await ghGet();
       const before = stable(curStrat()||null);
       const merged = mergeDb(S.db, data);
@@ -714,10 +815,11 @@ async function sync(manual){
     }
     const t = new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
     setStatus('☁ 已同步 '+t);
-    if(manual) $('syncMsg').textContent='✓ 連線成功，已同步（'+t+'）';
+    if(manual) msg('syncMsg','✓ 已同步（'+t+'）');
   }catch(e){
     setStatus('⚠ 同步失敗（已存在此裝置）', true);
-    $('syncMsg').textContent='✗ '+(e.message||e)+(e instanceof TypeError?'（可能是網路問題）':'');
+    if(e.body && (e.body.limit||e.body.rate)) toast(e.message);
+    msg('syncMsg','✗ '+(e.message||e)+(e instanceof TypeError?'（可能是網路問題，或伺服器正在啟動）':''));
   }finally{
     syncing=false;
     if(syncAgain){ syncAgain=false; scheduleSync(500); }
@@ -726,7 +828,8 @@ async function sync(manual){
 
 /* ---------------- 隊伍共同戰術庫 ---------------- */
 const GHT = Object.assign({owner:'',repo:'',token:'',branch:'main',path:'team-strats.json'}, lsGet(LS_GHT,{}));
-const teamReady = () => !!(GHT.owner && GHT.repo && GHT.token);
+const ghtLegacy = () => !srvReady() && !!(GHT.owner && GHT.repo && GHT.token);
+const teamReady = () => srvReady() || ghtLegacy();
 S.team = lsGet(LS_TEAM,null) || {version:1, strats:{}}; S.team.strats ||= {};
 let tSyncTimer=null, tSyncing=false, tSyncAgain=false;
 function scheduleTeamSync(delay=2000){ if(!teamReady()) return; clearTimeout(tSyncTimer); tSyncTimer=setTimeout(teamSync, delay); }
@@ -736,6 +839,9 @@ async function teamSync(manual){
   if(tSyncing){ tSyncAgain=true; return; }
   tSyncing=true;
   try{
+    if(srvReady()){
+      await srvSyncDoc('team', ()=>S.team.strats, v=>{ Object.values(v).forEach(x=>{ if(x) x.scope='team'; }); S.team={version:1, strats:v}; lsSet(LS_TEAM,S.team); }, {toast:!manual});
+    } else {
     const last=S.teamLast||{};
     for(let attempt=0; attempt<3; attempt++){
       let {data, sha, etag, notModified} = await ghGet(GHT, attempt===0 ? last.etag : null);
@@ -761,18 +867,42 @@ async function teamSync(manual){
       } else S.teamLast={sha, data:JSON.parse(JSON.stringify(data)), etag, syncedStr:stable(merged)};
       break;
     }
-    const t=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
-    if(manual) $('teamMsg').textContent='✓ 已連上隊伍共同戰術庫（'+t+'）';
+    }
     S.teamErr=null;
   }catch(e){
     S.teamErr=e.message||String(e);
-    $('teamMsg').textContent='✗ '+S.teamErr+(e instanceof TypeError?'（可能是網路問題）':'');
+    if(e.body && (e.body.limit||e.body.rate)) toast(e.message);
+    msg('teamMsg','✗ '+S.teamErr+(e instanceof TypeError?'（可能是網路問題）':''));
     if(isTeam(curStrat())) setStatus('⚠ 共同戰術同步失敗（已存在此裝置）', true);
   }finally{
     tSyncing=false;
     if(tSyncAgain){ tSyncAgain=false; scheduleTeamSync(500); }
   }
 }
+
+/* ---------------- 誰在看／誰在編輯（隊伍戰術） ---------------- */
+let presLast=0, presEditAt=0, presFor='';
+async function presencePing(editing){
+  const s=curStrat();
+  if(!srvReady() || !s || !isTeam(s) || S.shared || document.visibilityState!=='visible'){
+    if(presFor && srvReady()){ const old=presFor; presFor=''; api('POST','/api/presence',{strat:old, leave:true}).catch(()=>{}); }
+    renderPresence([]); return;
+  }
+  presFor=s.id; presLast=Date.now();
+  try{ const r=await api('POST','/api/presence',{strat:s.id, editing:!!editing}); if(curStrat()===s) renderPresence(r.list||[]); }catch(e){}
+}
+function noteEditing(){ if(!srvReady() || !isTeam(curStrat())) return; presEditAt=Date.now(); if(Date.now()-presLast>5000) presencePing(true); }
+function avatarImg(u, size=22){ return `<img class="av" src="${esc(u&&u.av||'')}" alt="" width="${size}" height="${size}" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`; }
+function renderPresence(list){
+  const el=$('presence'); if(!el) return;
+  if(!list.length){ el.innerHTML=''; el.style.display='none'; return; }
+  const ed=list.filter(x=>x.editing);
+  el.style.display='';
+  el.innerHTML=list.slice(0,5).map(u=>`<span class="pv${u.editing?' ed':''}" title="${esc(u.name)}${u.editing?' 編輯中':' 正在看'}">${avatarImg(u,22)}</span>`).join('')
+    + (ed.length?`<span class="pvt">✏ ${esc(ed[0].name)}${ed.length>1?' 等 '+ed.length+' 人':''} 編輯中</span>`:'');
+}
+setInterval(()=>presencePing(Date.now()-presEditAt<30000), 15000);
+document.addEventListener('visibilitychange',()=>presencePing(false));
 
 /* ---------------- 檢視（平移/縮放） ---------------- */
 let W=0,H=0, baseS=1;
@@ -1481,7 +1611,7 @@ function toggleEditCallouts(on){
   else { showHint(null); $('hintCancel').textContent='取消'; $('hintReset').style.display='none'; }
   renderCallouts(); renderObjects();
 }
-$('btnEditCallouts').onclick=()=>toggleEditCallouts(!S.editCallouts);
+$('btnEditCallouts').onclick=()=>{ if(!S.editCallouts && guardShared()) return; toggleEditCallouts(!S.editCallouts); };
 $('hintReset').onclick=()=>{ const m=curMap(); askConfirm(`把 ${m.en} 的官方地名位置和名稱還原成預設？（你新增的地名會保留）`, ()=>{ S.db.calloutPos[m.id]={pos:{},custom:Object.assign({},S.db.calloutPos[m.id]?.custom),updatedAt:Date.now()}; persist(); renderCallouts(); }); };
 $('teamSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.ui.team=b.dataset.v; lsSet(LS_UI,S.ui); setSeg('teamSeg',S.ui.team); };
 function applyDock(){ document.body.classList.toggle('dockmin',!!S.ui.dockMin); $('btnDock').innerHTML=S.ui.dockMin?'▴<span class="lbl"> 特務</span>':'▾<span class="lbl"> 收合</span>'; $('btnDock').title=S.ui.dockMin?'展開特務列':'收合特務列，讓地圖更大'; }
@@ -1532,25 +1662,28 @@ function renderStratList(){
   const cm=curStrat()?.map, lm=$('listMap');
   if(lm && S.maps.length){ lm.innerHTML='<option value="all">🗺 所有地圖</option>'+S.maps.map(m=>{ const n=liveStrats().filter(x=>x.map===m.id).length; return `<option value="${m.id}">${esc(m.tw||m.en)} ${esc(m.en)}${n?'（'+n+'）':''}</option>`; }).join(''); lm.value=S.ui.listAll?'all':(cm||'all'); }
   let list=liveStrats().filter(s=> (sc==='all' || (sc==='team')===isTeam(s)) && (S.ui.listAll || s.map===cm));
-  if(sc==='team' && !teamReady()){ el.innerHTML='<p style="color:var(--dim);font-size:13px;padding:8px;line-height:1.6">還沒連上隊伍共同戰術庫。到 ⚙ 設定 → 最下面的「🔒 個人設定」填寫隊伍資料後，就能和隊友一起編輯。</p>'; return; }
+  if(sc==='team' && !teamReady()){ el.innerHTML='<p style="color:var(--dim);font-size:13px;padding:8px;line-height:1.6">登入後就能看到隊伍的共同戰術，和隊友一起編輯。</p><div style="padding:0 8px"><button class="tool primary dc" onclick="openPanel(false);openLogin()">用 Discord 登入</button></div>'; return; }
   const groups={};
   list.forEach(s=>{ (groups[s.map] ||= []).push(s); });
   const order=Object.keys(groups).sort((a,b)=>(S.mapById[a]?.en||'').localeCompare(S.mapById[b]?.en||''));
   el.innerHTML = order.map(mid=>{ const m=S.mapById[mid];
     return `<div class="mg"><div class="mgh">${esc(m?m.tw+' '+m.en:'未知地圖')}<span>${groups[mid].length}</span></div>`+
-      groups[mid].map(s=>`<div class="si${s.id===S.curId?' cur':''}" data-open="${s.id}"><span class="sc ${isTeam(s)?'team':''}" title="${isTeam(s)?'共同':'私人'}">${isTeam(s)?'👥':'🔒'}</span><div class="t"><b>${esc(s.name||'未命名')}</b><small>${s.side==='def'?'防守':'進攻'} · ${s.objects.length} 個物件 · ${new Date(s.updatedAt).toLocaleDateString('zh-TW')}${isTeam(s)&&s.editedBy?' · '+esc(s.editedBy):''}</small></div>
+      groups[mid].map(s=>`<div class="si${s.id===S.curId?' cur':''}" data-open="${s.id}"><span class="sc ${isTeam(s)?'team':''}" title="${isTeam(s)?'共同':'私人'}">${isTeam(s)?'👥':'🔒'}</span><div class="t"><b>${esc(s.name||'未命名')}</b><small>${s.side==='def'?'防守':'進攻'} · ${s.objects.length} 個物件 · ${new Date(s.updatedAt).toLocaleDateString('zh-TW')}${isTeam(s)&&s.editedBy?' · '+(s.editedById&&S.members[s.editedById]?avatarImg(S.members[s.editedById],14):'')+esc(s.editedBy):''}</small></div>
       <div class="act"><button data-move="${s.id}" title="${isTeam(s)?'移到私人':'移到共同'}">${isTeam(s)?'🔒':'👥'}</button><button data-dup="${s.id}" title="複製">⧉</button><button class="danger" data-del="${s.id}" title="刪除">🗑</button></div></div>`).join('')+'</div>';
   }).join('') || '<p style="color:var(--dim);font-size:13px;padding:8px">'+(S.ui.listAll?'還沒有戰術':'這張地圖在這個分頁還沒有戰術，按下方「＋ 新戰術」建立。')+'</p>';
+  const trash=Object.values(S.db.strats).concat(Object.values(S.team?.strats||{})).filter(s=>s && s.deleted && !s.moved && s.name!==undefined && (s.objects||[]).length && (sc==='all' || (sc==='team')===isTeam(s)) && Date.now()-(s.updatedAt||0)<TRASH_MS).sort((a,b)=>b.updatedAt-a.updatedAt);
+  if(trash.length) el.insertAdjacentHTML('beforeend', `<details class="trash"><summary>🗑 最近刪除（${trash.length}）· 30 天後自動永久刪除</summary>`+trash.map(s=>`<div class="si"><span class="sc ${isTeam(s)?'team':''}">${isTeam(s)?'👥':'🔒'}</span><div class="t"><b>${esc(s.name||'未命名')}</b><small>${esc(S.mapById[s.map]?.tw||'')} · 刪除於 ${new Date(s.updatedAt).toLocaleDateString('zh-TW')} · 還剩 ${Math.max(1,Math.ceil((TRASH_MS-(Date.now()-s.updatedAt))/864e5))} 天</small></div><div class="act" style="opacity:1"><button data-restore="${s.id}" title="還原">↩ 還原</button></div></div>`).join('')+'</details>');
 }
 function storeOf(s){ return isTeam(s) ? S.team.strats : S.db.strats; }
 function moveStrat(id){
   const s=stratById(id); if(!s) return;
   const toTeam=!isTeam(s);
-  if(toTeam && !teamReady()){ toast('請先在設定連上隊伍共同戰術庫'); return; }
+  if(toTeam && !teamReady()){ openLogin('登入後才能把戰術放到隊伍共用。'); return; }
+  if(!toTeam && !canDeleteTeam(s)){ toast('這套是隊友建立的，只有他或管理員可以移走'); return; }
   askConfirm(toTeam?`把「${s.name}」移到共同戰術庫？隊友都能看到和修改。`:`把「${s.name}」移回私人？隊友將看不到。`, ()=>{
     const c=JSON.parse(JSON.stringify(s)), now=Date.now();
-    storeOf(s)[id]={id, deleted:true, objects:[], scope:s.scope, updatedAt:now};
-    if(toTeam){ c.scope='team'; c.editedBy=S.ui.nick||''; c.updatedAt=now+1; S.team.strats[id]=c; } else { delete c.scope; delete c.editedBy; c.updatedAt=now+1; S.db.strats[id]=c; }
+    storeOf(s)[id]={id, deleted:true, moved:true, objects:[], scope:s.scope, updatedAt:now};
+    if(toTeam){ c.scope='team'; c.editedBy=S.ui.nick||''; if(srvReady()){ c.editedById=myId(); c.createdBy=myId(); } c.updatedAt=now+1; S.team.strats[id]=c; } else { delete c.scope; delete c.editedBy; delete c.editedById; delete c.createdBy; c.updatedAt=now+1; S.db.strats[id]=c; }
     persist(); renderStratList(); if(S.curId===id) renderAll(); toast(toTeam?'已移到共同戰術庫':'已移回私人');
   });
 }
@@ -1563,16 +1696,20 @@ $('stratList').addEventListener('click', e=>{
   const dup=e.target.closest('[data-dup]'), del=e.target.closest('[data-del]'), op=e.target.closest('[data-open]'), mv=e.target.closest('[data-move]');
   if(mv){ moveStrat(mv.dataset.move); return; }
   if(dup){ const s=stratById(dup.dataset.dup); const c=JSON.parse(JSON.stringify(s)); c.id=uid(); c.name=s.name+'（複本）'; c.createdAt=c.updatedAt=Date.now(); storeOf(s)[c.id]=c; persist(); renderStratList(); return; }
-  if(del){ const s=stratById(del.dataset.del); askConfirm(`刪除「${s.name}」？${isTeam(s)?'這是共同戰術，隊友那邊也會一起刪除。':'此動作會同步到其他裝置。'}`, ()=>{ s.deleted=true; s.objects=[]; s.updatedAt=Date.now();
+  if(del){ const s=stratById(del.dataset.del); if(!canDeleteTeam(s)){ toast('這套是隊友建立的，只有他或管理員可以刪除'); return; }
+    askConfirm(`刪除「${s.name}」？${isTeam(s)?'這是共同戰術，隊友那邊也會一起刪除。':''}刪掉的戰術會放在清單最下面的「最近刪除」30 天，可以還原。`, ()=>{ s.deleted=true; delete s.moved; s.updatedAt=Date.now();
       if(s.id===S.curId){ const l=liveStrats(); S.curId=(l[0]||newStrat()).id; openStrat(S.curId); } persist(); renderStratList(); }); return; }
+  const rs=e.target.closest('[data-restore]');
+  if(rs){ const id=rs.dataset.restore, s=S.db.strats[id]?.deleted ? S.db.strats[id] : S.team.strats[id]; if(s){ s.deleted=false; s.updatedAt=Date.now(); persist(); renderStratList(); toast('已還原「'+(s.name||'未命名')+'」'); } return; }
   if(op){ openStrat(op.dataset.open); openPanel(false); }
 });
-$('btnNew').onclick=()=>{ const s=curStrat(); if((S.ui.listScope)==='team' && !teamReady()){ toast('請先在設定連上隊伍共同戰術庫'); return; } const n=newStrat(s?.map, null, s?.side, S.ui.listScope==='team'?'team':'personal'); S.curId=n.id; persist(); openStrat(n.id); openPanel(false); setTimeout(()=>{ $('stratName').focus(); $('stratName').select(); },250); };
+function canDeleteTeam(s){ return !s || !isTeam(s) || !srvReady() || isAdmin() || !s.createdBy || s.createdBy===myId(); }
+$('btnNew').onclick=()=>{ const s=curStrat(); if((S.ui.listScope)==='team' && !teamReady()){ openPanel(false); openLogin('登入後才能新增隊伍共同戰術。'); return; } const n=newStrat(s?.map, null, s?.side, S.ui.listScope==='team'?'team':'personal'); S.curId=n.id; persist(); openStrat(n.id); openPanel(false); setTimeout(()=>{ $('stratName').focus(); $('stratName').select(); },250); };
 function openStrat(id){
   if(S.shared) exitShared();
   S.curId=id; S.ui.cur=id; lsSet(LS_UI,S.ui);
   S.selected=null; S.history=[]; S.future=[]; S.ruler=null;
-  renderAll(); fitView(); renderStratList();
+  renderAll(); fitView(); renderStratList(); presencePing(false);
 }
 
 /* ---------------- 自訂小地圖 ---------------- */
@@ -1598,7 +1735,11 @@ async function ensureCustomMap(m){
   const info=mapImgInfo(m); if(!info){ if(S.customImg[m.id]){ S.customImg[m.id]=null; renderMapImage(); } return; }
   const have=S.customImg[m.id]; if(have && have.updatedAt>=info.updatedAt) return;
   let rec=await IDB.get(m.id);
-  if((!rec || (rec.updatedAt||0)<info.updatedAt) && ghReady() && info.path){
+  if((!rec || (rec.updatedAt||0)<info.updatedAt) && srvReady() && info.path){
+    try{ const j=await api('GET','/api/'+info.path);
+      if(j.content){ rec={url:'data:image/'+(info.path.endsWith('.webp')?'webp':'jpeg')+';base64,'+j.content, w:info.w, h:info.h, updatedAt:info.updatedAt}; await IDB.set(m.id, rec); }
+    }catch(e){ console.warn(e); }
+  } else if((!rec || (rec.updatedAt||0)<info.updatedAt) && ghLegacy() && info.path){
     try{
       const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(GH.owner)}/${encodeURIComponent(GH.repo)}/contents/${info.path}?ref=${encodeURIComponent(GH.branch)}`, {headers:ghHeaders(), cache:'no-store'});
       if(r.ok){ const j=await r.json(); if(j.content){ rec={url:'data:image/'+(info.path.endsWith('.webp')?'webp':'jpeg')+';base64,'+j.content.replace(/\s/g,''), w:info.w, h:info.h, updatedAt:info.updatedAt}; await IDB.set(m.id, rec); } }
@@ -1607,7 +1748,7 @@ async function ensureCustomMap(m){
   if(rec){ S.customImg[m.id]=rec; if(curMap()===m) renderMapImage(); }
 }
 function fileToImage(file){ return new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=no; im.src=fr.result; }; fr.onerror=no; fr.readAsDataURL(file); }); }
-$('btnUploadMap').onclick=()=>$('mapFile').click();
+$('btnUploadMap').onclick=()=>{ if(guardShared()) return; $('mapFile').click(); };
 $('mapFile').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   try{
@@ -1619,8 +1760,8 @@ $('mapFile').onchange=async e=>{
     showModal('settingsModal',false); startAlign(img, {x:0, y:(1000-1000*img.h/img.w)/2, s:1, r:0}, true);
   }catch(err){ $('mapImgMsg').textContent='✗ 無法讀取這張圖片'; }
 };
-$('btnAlignMap').onclick=()=>{ const m=curMap(), info=mapImgInfo(m), img=S.customImg[m.id]; if(!info||!img){ $('mapImgMsg').textContent='這張地圖還沒有自訂圖片'; return; } showModal('settingsModal',false); startAlign(img, {...info.t}, false); };
-$('btnRemoveMap').onclick=()=>{ const m=curMap(); if(!mapImgInfo(m)){ $('mapImgMsg').textContent='這張地圖沒有自訂圖片'; return; }
+$('btnAlignMap').onclick=()=>{ if(guardShared()) return; const m=curMap(), info=mapImgInfo(m), img=S.customImg[m.id]; if(!info||!img){ $('mapImgMsg').textContent='這張地圖還沒有自訂圖片'; return; } showModal('settingsModal',false); startAlign(img, {...info.t}, false); };
+$('btnRemoveMap').onclick=()=>{ if(guardShared()) return; const m=curMap(); if(!mapImgInfo(m)){ $('mapImgMsg').textContent='這張地圖沒有自訂圖片'; return; }
   askConfirm(`移除 ${m.en} 的自訂小地圖，改回網站內建的地圖？`, ()=>{ S.db.mapImg[m.id]={removed:true, updatedAt:Date.now()}; S.customImg[m.id]=null; persist(); renderMapImage(); }); };
 function startAlign(img, t, isNew){
   if(S.editCallouts) toggleEditCallouts(false); setTool('select'); S.selected=null; renderObjects();
@@ -1640,7 +1781,8 @@ function endAlign(save){
   renderMapImage();
 }
 async function uploadMapImage(path, dataUrl){
-  if(!ghReady()){ toast('已存在這台裝置（未設定雲端同步）'); return; }
+  if(srvReady()){ try{ await api('PUT','/api/'+path,{content:dataUrl.split(',')[1]}); toast('☁ 新地圖已同步給全隊'); }catch(e){ toast('⚠ 新地圖上傳失敗：'+e.message); } return; }
+  if(!ghLegacy()){ toast('已存在這台裝置（未登入）'); return; }
   try{
     const url=`https://api.github.com/repos/${encodeURIComponent(GH.owner)}/${encodeURIComponent(GH.repo)}/contents/${path}`;
     let sha; const g=await fetch(url+'?ref='+encodeURIComponent(GH.branch), {headers:ghHeaders(), cache:'no-store'}); if(g.ok) sha=(await g.json()).sha;
@@ -1721,7 +1863,7 @@ $('textFile').onclick=()=>{ const s=curStrat(); const data=JSON.stringify({valoS
 function shareFromJson(d){ return {id:'shared', origin:d.i||null, name:d.n||'分享的戰術', map:d.m, side:d.s==='def'?'def':'atk', objects:Array.isArray(d.o)?d.o:[], colors:(d.c&&typeof d.c==='object')?d.c:{}, updatedAt:Date.now()}; }
 async function openShareInput(text){
   text=(text||'').trim(); if(!text) throw new Error('empty');
-  if(text.includes('#link=')){ showModal('importModal',false); if(!applyLink(text)) throw new Error('link'); return; }
+  if(/#approve=([\w-]+)/.test(text)){ showModal('importModal',false); approveById(text.match(/#approve=([\w-]+)/)[1]); return; }
   let st;
   if(text[0]==='{'){ const d=JSON.parse(text); if(!d.o) throw new Error('fmt'); st=shareFromJson(d); }
   else { let code=text.includes('#s=')?text.split('#s=')[1]:text.replace(/^VALO:/i,''); code=code.replace(/\s/g,''); st=await unpackStrat(code); }
@@ -1737,7 +1879,7 @@ $('importShareFile').onchange=async e=>{ const f=e.target.files[0]; e.target.val
 $('textShare').onclick=()=>{ navigator.share({title:curStrat()?.name||'VALO 戰術', url:S.shareUrl||$('textArea').value}).catch(()=>{}); };
 async function checkHash(){
   const h=location.hash;
-  if(h.startsWith('#link=')){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} if(!applyLink(h)) toast('這個裝置連結無法使用'); return false; }
+  if(/^#(login|loginerr|approve)=/.test(h)){ await runAuthHash(handleAuthHash()); return false; }
   if(!h.startsWith('#s=')) return false;
   try{ const st=await unpackStrat(h.slice(3)); if(!S.mapById[st.map]) throw new Error('map'); enterShared(st); return true; }
   catch(e){ console.warn(e); toast('這個分享連結無法開啟'); return false; }
@@ -1769,7 +1911,7 @@ $('shareSave').onclick=()=>{
   ]);
 };
 $('shareClose').onclick=()=>{ exitShared(); openStrat(S.curId); setStatus('✓ 已儲存'); };
-window.addEventListener('hashchange',()=>{ if(S.maps.length || location.hash.startsWith('#link=')) checkHash(); });
+window.addEventListener('hashchange',()=>{ if(S.maps.length || /^#(login|loginerr|approve)=/.test(location.hash)) checkHash(); });
 
 /* ---------------- QR code 產生器（byte 模式，自己實作，不靠外部程式庫） ---------------- */
 const QR = (()=>{
@@ -1843,57 +1985,124 @@ const QR = (()=>{
   return {encode, toCanvas};
 })();
 
-/* ---------------- 連結其他裝置（用 QR code／連結帶入同步設定，不用手打權杖） ---------------- */
-const b64uEnc = s => { const b=new TextEncoder().encode(s); let t=''; b.forEach(c=>t+=String.fromCharCode(c)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
-const b64uDec = s => { s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; const t=atob(s); return new TextDecoder().decode(Uint8Array.from(t,c=>c.charCodeAt(0))); };
-let linkUrl='';
-function renderLinkModal(){
-  const box=$('linkOpts'), opts=[];
-  if(ghReady()) opts.push(`<label><input type="checkbox" id="linkGh" checked> 🔒 私人雲端同步（${esc(GH.owner)}/${esc(GH.repo)}）</label>`);
-  if(teamReady()) opts.push(`<label><input type="checkbox" id="linkGht" checked> 👥 隊伍共同戰術庫（${esc(GHT.owner)}/${esc(GHT.repo)}）</label>`);
-  box.innerHTML=opts.join('');
-  box.querySelectorAll('input').forEach(i=>i.onchange=drawLink);
-  drawLink();
+/* ---------------- 登入：Discord／其他裝置（像 LINE） ---------------- */
+const LOGIN_ERR={notmember:'你不在隊伍的 DC 伺服器裡，所以不能登入。', norole:'你在 DC 伺服器裡，但還沒有隊伍的身分組。請找管理員幫你加。',
+  kicked:'你已經被管理員移出，不能登入。', cancel:'已取消登入。', discord:'Discord 登入失敗，請再試一次。', expired:'登入逾時，請再試一次。', error:'暫時無法確認你的 DC 身分，請稍後再試。'};
+function siteUrl(){ return location.origin+location.pathname+location.search.replace(/([?&])server=[^&]*&?/,'$1').replace(/[?&]$/,''); }
+function openLogin(err){
+  $('loginMain').style.display=''; $('loginLink').style.display='none'; stopLinkPoll();
+  $('loginErr').style.display=err?'':'none'; $('loginErr').textContent=err||'';
+  showModal('loginModal',true);
 }
-function drawLink(){
-  const p={v:1}, wantGh=$('linkGh')?.checked, wantGht=$('linkGht')?.checked;
-  if(wantGh) p.gh={o:GH.owner, r:GH.repo, t:GH.token};
-  if(wantGht) p.ght={o:GHT.owner, r:GHT.repo, t:GHT.token};
-  if(S.ui.nick) p.n=S.ui.nick;
-  const any=wantGh||wantGht; $('linkCanvas').style.visibility=any?'':'hidden'; $('linkShare').disabled=$('linkCopy').disabled=!any;
-  linkUrl = location.origin+location.pathname+'#link='+b64uEnc(JSON.stringify(p));
-  if(any) QR.toCanvas(linkUrl, $('linkCanvas'), 6);
+$('loginDiscord').onclick=()=>{ setStatus('☁ 前往 Discord…'); location.href=SERVER+'/auth/login?return='+encodeURIComponent(siteUrl()); };
+let linkPoll=null, linkTick=null;
+function stopLinkPoll(){ clearInterval(linkPoll); clearInterval(linkTick); linkPoll=linkTick=null; }
+$('loginOther').onclick=async()=>{
+  $('loginMain').style.display='none'; $('loginLink').style.display=''; $('loginCode').textContent='······'; $('loginLeft').textContent='連線中…（伺服器剛睡醒的話要等一下）';
+  const g=$('loginQR').getContext('2d'); g.clearRect(0,0,$('loginQR').width,$('loginQR').height);
+  let r; try{ r=await api('POST','/api/link/start'); }catch(e){ $('loginLeft').textContent='✗ '+(e.message||'連不到伺服器'); return; }
+  QR.toCanvas(siteUrl()+'#approve='+r.id, $('loginQR'), 6);
+  $('loginCode').textContent=r.code.slice(0,3)+' '+r.code.slice(3);
+  const end=Date.now()+r.expires*1000; stopLinkPoll();
+  const tick=()=>{ const s=Math.max(0,Math.round((end-Date.now())/1000)); $('loginLeft').textContent=s?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} 後失效，用過一次就作廢`:'已失效，按返回再產生一次'; if(!s) stopLinkPoll(); };
+  tick(); linkTick=setInterval(tick,1000);
+  linkPoll=setInterval(async()=>{
+    try{ const p=await api('GET','/api/link/poll?id='+encodeURIComponent(r.id));
+      if(p.status==='ok'){ stopLinkPoll(); showModal('loginModal',false); await loginWith(p.token); }
+      else if(p.status==='expired'){ stopLinkPoll(); $('loginLeft').textContent='已失效，按返回再產生一次'; }
+    }catch(e){}
+  }, 2000);
+};
+$('loginBack').onclick=()=>openLogin();
+document.querySelector('#loginModal [data-close]').addEventListener('click', stopLinkPoll);
+async function loginWith(token){
+  AUTH.token=token; lsSet(LS_AUTH,AUTH);
+  try{ const me=await api('GET','/api/me'); AUTH.user=me; lsSet(LS_AUTH,AUTH); }
+  catch(e){ if(!AUTH.token) return; toast('登入了，但暫時讀不到帳號資料'); }
+  // 改用帳號同步：舊的權杖從這台裝置移除
+  if(GH.token||GHT.token){ GH.token=''; GHT.token=''; lsSet(LS_GH,GH); lsSet(LS_GHT,GHT); }
+  if(AUTH.user){ S.ui.nick=AUTH.user.name; lsSet(LS_UI,S.ui); }
+  Object.keys(srvState).forEach(k=>srvState[k]={v:null,data:null});
+  updAccount(); updSyncBtn(); loadMembers();
+  if(AUTH.user) toast(`已登入：${AUTH.user.name}，正在同步你的戰術…`);
+  await Promise.all([sync(true), teamSync(true)]);
+  renderStratList(); presencePing(false);
 }
-$('linkMake').onclick=()=>{
-  if(!ghReady() && !teamReady()){ toast('這台裝置還沒設定同步，請在已經設定好的裝置上按這個按鈕'); return; }
-  renderLinkModal(); showModal('linkModal',true);
-};
-$('linkCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(linkUrl); toast('已複製，請只傳給自己'); }catch(e){ toast('無法複製，請改用「分享連結」'); } };
-$('linkShare').onclick=()=>{ if(navigator.share) navigator.share({title:'VALO 戰術板：連結裝置', url:linkUrl}).catch(()=>{}); else $('linkCopy').onclick(); };
-$('linkPaste').onclick=async()=>{
-  let t=''; try{ t=await navigator.clipboard.readText(); }catch(e){}
-  if(!t.includes('#link=')){ askText('貼上連結（另一台裝置「連結其他裝置」產生的）','', '', v=>{ if(!applyLink(v)) toast('這不是裝置連結'); }, {hideDefault:true, resetLabel:null}); return; }
-  applyLink(t);
-};
-function applyLink(text){
-  let p; try{ p=JSON.parse(b64uDec(String(text).split('#link=')[1].trim().replace(/\s/g,''))); }catch(e){ return false; }
-  if(!p || (!p.gh && !p.ght)) return false;
-  const lines=['要在這台裝置套用這些同步設定嗎？',''];
-  if(p.gh) lines.push(`🔒 私人：${p.gh.o}/${p.gh.r}`);
-  if(p.ght) lines.push(`👥 隊伍：${p.ght.o}/${p.ght.r}`);
-  if(p.n) lines.push(`名字：${p.n}`);
-  lines.push('','這台裝置原本的戰術會保留，並和雲端合併。');
-  askChoice(lines.join('\n'), [{label:'套用', primary:true, fn:()=>{
-    if(p.gh){ GH.owner=p.gh.o; GH.repo=p.gh.r; GH.token=p.gh.t; lsSet(LS_GH,GH); }
-    if(p.ght){ GHT.owner=p.ght.o; GHT.repo=p.ght.r; GHT.token=p.ght.t; lsSet(LS_GHT,GHT); }
-    if(p.n && !S.ui.nick){ S.ui.nick=p.n; lsSet(LS_UI,S.ui); }
-    updSyncBtn(); toast('已套用，正在同步…');
-    if(ghReady()) sync(true);
-    if(teamReady()) teamSync(true).then(()=>renderStratList());
-    showModal('settingsModal',false);
+async function refreshMe(){
+  if(!srvReady()) return;
+  try{ const me=await api('GET','/api/me'); AUTH.user=me; lsSet(LS_AUTH,AUTH); S.ui.nick=me.name; lsSet(LS_UI,S.ui); updAccount(); }catch(e){}
+}
+S.members={};
+async function loadMembers(){ if(!srvReady()) return; try{ S.members=(await api('GET','/api/members')).members||{}; renderStratList(); }catch(e){} }
+function updAccount(){
+  const u=AUTH.user, b=$('acctBtn');
+  if(srvReady() && u){ b.innerHTML=avatarImg(u,24)+'<span class="nm">'+esc(u.name)+'</span>'; b.title=u.name+'（帳號）'; }
+  else b.textContent='登入';
+  const el=$('acctBody'); if(!el) return;
+  if(srvReady()){
+    el.innerHTML=`<div class="acctRow">${avatarImg(u,40)}<div><b>${esc(u?.name||'已登入')}</b> ${isAdmin()?'<span class="badge adm">管理員</span>':''}<div style="font-size:12px;color:var(--dim)">私人戰術和隊伍共同戰術都會自動同步</div></div></div>
+      <div class="btns"><button class="tool primary" id="approveBtn">📱 讓其他裝置登入</button><button class="tool" id="btnSyncNow2">立即同步</button><button class="tool" id="logoutBtn">登出</button></div>
+      ${sharedLocked()?'<p style="font-size:12px;color:var(--dim);margin:8px 0 0">技能範圍、自訂小地圖、地名和地圖方向是<b>全隊共用</b>的，由管理員調整。</p>':''}`;
+    $('approveBtn').onclick=approveByCode; $('logoutBtn').onclick=()=>askConfirm('登出這台裝置？（戰術會留在這台裝置上）', ()=>{ logoutLocal('已登出'); });
+    $('btnSyncNow2').onclick=()=>{ msg('syncMsg','同步中…'); Promise.all([sync(true),teamSync(true)]); };
+  } else {
+    el.innerHTML=`<p>用 Discord 登入後，戰術會跟著帳號走，也能和隊友一起編輯共同戰術。沒登入的話，戰術只存在這台裝置。</p>
+      ${ghLegacy()||ghtLegacy()?'<p style="font-size:12px;color:var(--warn)">這台裝置目前用舊的「權杖」同步。登入後會改用帳號同步，舊權杖會從這台裝置移除。</p>':''}
+      <div class="btns"><button class="tool primary dc" id="acctLogin">用 Discord 登入</button><button class="tool" id="acctOther">用其他裝置登入</button></div>`;
+    $('acctLogin').onclick=()=>$('loginDiscord').click(); $('acctOther').onclick=()=>{ showModal('settingsModal',false); openLogin(); $('loginOther').click(); };
+  }
+  $('adminSec').style.display=isAdmin()?'':'none';
+}
+$('acctBtn').onclick=()=>{ if(srvReady()) $('btnSettings').click(); else openLogin(); };
+function approveByCode(){
+  askText('讓其他裝置登入：輸入另一台裝置上顯示的 6 位數字（手機可以直接用相機掃那台的 QR code）','','',async v=>{
+    const code=(v||'').replace(/\D/g,''); if(code.length!==6){ if(v) toast('請輸入 6 位數字'); return; }
+    try{ await api('POST','/api/link/approve',{code}); toast('✓ 已讓那台裝置登入'); }catch(e){ toast('✗ '+e.message); }
+  }, {hideDefault:true, resetLabel:null});
+  $('pmInput').setAttribute('inputmode','numeric');
+}
+async function approveById(id){
+  if(!srvReady()){ openLogin('要先在這台裝置登入，才能讓其他裝置登入。'); return; }
+  let ok=false; try{ ok=(await api('GET','/api/link/info?id='+encodeURIComponent(id))).ok; }catch(e){}
+  if(!ok){ toast('這個 QR code 已經過期或用過了，請在那台裝置重新產生'); return; }
+  askChoice(`要讓另一台裝置用你的帳號（${AUTH.user?.name||''}）登入嗎？\n\n只有那台是你自己的裝置才按同意。`, [{label:'同意', primary:true, fn:async()=>{
+    try{ await api('POST','/api/link/approve',{id}); toast('✓ 已讓那台裝置登入'); }catch(e){ toast('✗ '+e.message); }
   }}]);
+}
+function handleAuthHash(){
+  const h=location.hash; let m;
+  if((m=h.match(/^#login=(.+)$/))){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return {login:decodeURIComponent(m[1])}; }
+  if((m=h.match(/^#loginerr=(\w+)/))){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return {err:LOGIN_ERR[m[1]]||LOGIN_ERR.discord}; }
+  if((m=h.match(/^#approve=([\w-]+)/))){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return {approve:m[1]}; }
+  return null;
+}
+async function runAuthHash(r){
+  if(!r) return false;
+  if(r.login) await loginWith(r.login);
+  else if(r.err) openLogin(r.err);
+  else if(r.approve) approveById(r.approve);
   return true;
 }
+
+/* ---------------- 管理員 ---------------- */
+async function renderAdmin(){
+  const el=$('adminBody'); if(!isAdmin()||!el) return;
+  let st; try{ st=await api('GET','/api/admin/status'); }catch(e){ el.textContent='✗ '+e.message; return; }
+  let warn='';
+  if(st.tokenExpires){ const d=new Date(st.tokenExpires.replace(' UTC','Z').replace(' ','T')); const days=Math.round((d-Date.now())/864e5);
+    warn = `<p style="margin:0 0 8px;${days<30?'color:var(--warn);font-weight:700':''}">🔑 GitHub 權杖 ${isNaN(days)?st.tokenExpires:days<=0?'已經過期！':'還有 '+days+' 天到期'}${days<30?'，請盡快換一把新的（換法寫在使用說明書）':''}</p>`; }
+  const ms=Object.entries(st.members||{}).sort((a,b)=>(b[1].lastSeen||'').localeCompare(a[1].lastSeen||''));
+  el.innerHTML=warn+`<p style="margin:0 0 6px">上限：每人私人戰術 ${st.limits.personal} 套、隊伍共用 ${st.limits.team} 套；刪除的戰術 30 天後自動清掉。</p>
+    <div>${ms.map(([id,m])=>`<div class="mem">${avatarImg(m,28)}<div class="n"><b>${esc(m.name||id)}</b>${id===st.adminId?' <span class="badge adm">管理員</span>':''}${m.kicked?' <span class="badge">已踢出</span>':''}<small>最後使用 ${esc(m.lastSeen||'—')}${m.dataDeleted?' · 私人戰術已刪除':''}</small></div>
+      ${id===st.adminId?'':m.kicked?`<button class="tool" data-adm="unkick" data-id="${id}">解除</button>`:`<button class="tool" data-adm="kick" data-id="${id}">踢出</button>`}
+      ${id===st.adminId?'':`<button class="tool danger" data-adm="delete-data" data-id="${id}">刪資料</button>`}</div>`).join('')||'還沒有人登入過'}</div>`;
+}
+$('adminBody').addEventListener('click', e=>{
+  const b=e.target.closest('[data-adm]'); if(!b) return; const act=b.dataset.adm, id=b.dataset.id, nm=b.closest('.mem').querySelector('b').textContent;
+  const q={kick:`踢出「${nm}」？他會馬上被登出，之後也不能再登入，直到你按「解除」。`, unkick:`解除「${nm}」的踢出？他之後可以再用 Discord 登入（還是要有身分組）。`, 'delete-data':`刪除「${nm}」的所有私人戰術？這無法復原（隊伍共同戰術不受影響）。`}[act];
+  askConfirm(q, async()=>{ try{ await api('POST','/api/admin/'+act,{id}); toast('完成'); renderAdmin(); loadMembers(); }catch(err){ toast('✗ '+err.message); } });
+});
+
 /* ---------------- 匯出 / 匯入 ---------------- */
 $('btnExport').onclick=()=>{
   $('textShare').style.display='none'; $('textCode').style.display='none'; $('textFile').style.display='none'; $('textCopy').textContent='複製'; $('textArea').style.height='';
@@ -1916,33 +2125,19 @@ $('importFile').onchange=async e=>{
 /* ---------------- 設定 ---------------- */
 function showModal(id,o){ $(id).classList.toggle('show',o); }
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(m.id==='keysModal' && (e.target===m||e.target.closest('[data-close]'))) S.capKey=null; if(e.target===m||e.target.closest('[data-close]')) showModal(m.id,false); }));
-$('btnSettings').onclick=()=>{ $('ghtOwner').value=GHT.owner; $('ghtRepo').value=GHT.repo; $('ghtToken').value=GHT.token?'••••••••':''; $('nickName').value=S.ui.nick||''; if(teamReady()&&!S.teamErr) $('teamMsg').textContent='目前連線：'+GHT.owner+'/'+GHT.repo; $('syncSummary').textContent = (ghReady()?'私人：'+GH.repo:'私人：未設定')+'｜'+(teamReady()?'隊伍：'+GHT.owner:'隊伍：未設定'); if(!ghReady()) $('personalSec').open=true; const gv=lsGet(LS_CACHE,null)?.ver; if(gv) $('gameVer').textContent='目前地圖資料版本：'+gv+'。遊戲版本一更新，網站會自動重新下載；如果地圖看起來還是舊的，可以手動重新下載。'; $('ghOwner').value=GH.owner; $('ghRepo').value=GH.repo; $('ghToken').value=GH.token?'••••••••':''; renderCalib(); showModal('settingsModal',true);
-  $('syncMsg').textContent = ghReady()?`目前連線：${GH.owner}/${GH.repo}`:'尚未設定，戰術目前只存在這台裝置。'; };
-$('ghSave').onclick=()=>{
-  GH.owner=$('ghOwner').value.trim(); GH.repo=$('ghRepo').value.trim();
-  const t=$('ghToken').value.trim(); if(t && !/^•+$/.test(t)) GH.token=t;
-  if(!ghReady()){ $('syncMsg').textContent='請填完三個欄位'; return; }
-  lsSet(LS_GH,GH); $('ghToken').value='••••••••'; $('syncMsg').textContent='連線中…'; sync(true); updSyncBtn();
-};
-$('ghSyncNow').onclick=()=>{ if(!ghReady()){ $('syncMsg').textContent='請先填寫並儲存'; return; } $('syncMsg').textContent='同步中…'; sync(true); };
-$('nickName').addEventListener('change',e=>{ S.ui.nick=e.target.value.trim(); lsSet(LS_UI,S.ui); });
-$('ghtSave').onclick=()=>{
-  GHT.owner=$('ghtOwner').value.trim(); GHT.repo=$('ghtRepo').value.trim();
-  const t=$('ghtToken').value.trim(); if(t && !/^•+$/.test(t)) GHT.token=t;
-  if(!teamReady()){ $('teamMsg').textContent='請填完組織名稱、儲存庫名稱和權杖'; return; }
-  lsSet(LS_GHT,GHT); $('ghtToken').value='••••••••'; $('teamMsg').textContent='連線中…'; updSyncBtn(); teamSync(true).then(()=>{ S.ui.listScope='team'; lsSet(LS_UI,S.ui); renderStratList(); });
-};
-$('ghtForget').onclick=()=>{ setTimeout(updSyncBtn,0); GHT.token=''; lsSet(LS_GHT,GHT); $('ghtToken').value=''; $('teamMsg').textContent='已中斷（共同戰術的本機副本仍保留在這台裝置）'; renderStratList(); };
-$('ghForget').onclick=()=>{ GH.token=''; lsSet(LS_GH,GH); $('ghToken').value=''; $('syncMsg').textContent='已從這台裝置移除權杖（戰術仍保留在此裝置）'; setStatus('✓ 已儲存'); updSyncBtn(); };
+$('btnSettings').onclick=()=>{ updAccount(); renderCalib(); msg('syncMsg', srvReady()?'':ghLegacy()?`目前用舊權杖同步：${GH.owner}/${GH.repo}`:''); renderAdmin(); showModal('settingsModal',true); };
 $('btnReloadData').onclick=()=>{ try{ localStorage.removeItem(LS_CACHE); }catch(e){} location.reload(); };
-$('rotFix').onclick=()=>{ const m=curMap(); const cur=(S.db.mapRot[m.id]?.rot)||0; S.db.mapRot[m.id]={rot:(cur+90)%360, updatedAt:Date.now()}; persist(); renderAll(); };
-$('rotReset').onclick=()=>{ const m=curMap(); S.db.mapRot[m.id]={rot:0, updatedAt:Date.now()}; persist(); renderAll(); };
+$('rotFix').onclick=()=>{ if(guardShared()) return; const m=curMap(); const cur=(S.db.mapRot[m.id]?.rot)||0; S.db.mapRot[m.id]={rot:(cur+90)%360, updatedAt:Date.now()}; persist(); renderAll(); };
+$('rotReset').onclick=()=>{ if(guardShared()) return; const m=curMap(); S.db.mapRot[m.id]={rot:0, updatedAt:Date.now()}; persist(); renderAll(); };
 function renderCalib(){
   const sel=$('calAgent'); if(!S.agents.length) return;
   if(!sel.options.length) sel.innerHTML=S.agents.map(a=>`<option value="${a.id}">${esc(a.tw)}（${esc(a.en)}）</option>`).join('');
   if(S.selAgent && !sel._touched) sel.value=S.selAgent;
   const a=S.agentById[sel.value]; if(!a) return;
   updCalCount();
+  const lock=sharedLocked();
+  $('calResetAll').style.display=lock?'none':''; if(lock) $('calCustomN').textContent='全隊共用設定，由管理員調整';
+  $('calList').classList.toggle('locked', lock);
   $('calList').innerHTML = a.abilities.map(ab=>{
     const def=abilDef(ab.en), shape=def?def.shape:'none', custom=!!(S.db.calib[ab.en]&&S.db.calib[ab.en].v&&Object.keys(S.db.calib[ab.en].v).length);
     const opts=['none','circle','cone','rect','line','cross','curve','path','area'].map(x=>`<option value="${x}" ${x===shape?'selected':''}>${x==='none'?'無範圍（只顯示圖示）':SHAPE_NAME[x]}</option>`).join('');
@@ -1951,9 +2146,11 @@ function renderCalib(){
     return `<div class="cal" id="cal-${esc(ab.slot)}"><img src="${esc(ab.icon||'')}"><div class="nm">${ab.key} · ${esc(ab.tw)} ${badge}<small>${esc(ab.en)}</small></div>
       <select data-calshape="${esc(ab.en)}">${opts}</select><div class="params">${inputs}${def?`<label><input type="checkbox" data-calinfo="${esc(ab.en)}" ${def.info?'checked':''}>淡色（非傷害）</label>`:''}${custom?`<button class="tool" data-calreset="${esc(ab.en)}" style="height:32px">還原預設</button>`:''}</div></div>`;
   }).join('');
+  if(lock) $('calList').querySelectorAll('input,select,button').forEach(x=>x.disabled=true);
 }
 $('calAgent').onchange=e=>{ e.target._touched=true; renderCalib(); };
 $('calList').addEventListener('change', e=>{
+  if(guardShared()){ renderCalib(); return; }
   const ci=e.target.closest('[data-calinfo]');
   if(ci){ const en=ci.dataset.calinfo, base=ABIL[en]||{}, cur=S.db.calib[en]||{v:{}}; const v=Object.assign({},cur.v);
     if(!!base.info===ci.checked) delete v.info; else v.info=ci.checked;
@@ -1999,7 +2196,10 @@ function askConfirm(t,cb){ askChoice(t,[{label:'確定',primary:true,fn:cb}]); }
 
 /* ---------------- 啟動 ---------------- */
 async function boot(){
-  loadDb();
+  loadDb(); purgeOld(S.db.strats); purgeOld(S.team.strats);
+  const authHash=handleAuthHash();
+  if(authHash?.login){ AUTH.token=authHash.login; lsSet(LS_AUTH,AUTH); }
+  updAccount();
   let gd;
   try{ gd=await loadGameData(); }
   catch(e){
@@ -2009,9 +2209,16 @@ async function boot(){
   S.maps=gd.maps; S.agents=gd.agents;
   S.mapById=Object.fromEntries(S.maps.map(m=>[m.id,m])); S.agentById=Object.fromEntries(S.agents.map(a=>[a.id,a]));
   $('mapSel').innerHTML=S.maps.map(m=>`<option value="${m.id}">${esc(m.en)}${m.tw&&m.tw!==m.en?' '+esc(m.tw):''}</option>`).join('');
-  if(teamReady()){ try{ await teamSync(); }catch(e){} }
+  const wait=(p,ms)=>Promise.race([p.catch(()=>{}), new Promise(r=>setTimeout(r,ms))]);
+  if(authHash?.login && srvReady()){ if(GH.token||GHT.token){ GH.token=''; GHT.token=''; lsSet(LS_GH,GH); lsSet(LS_GHT,GHT); } }
+  if(srvReady()){
+    // 伺服器可能在睡覺（最多約 1 分鐘才醒）：不要讓整個網站等它，最多等幾秒，之後在背景同步
+    $('loading').innerHTML='<b>連線到伺服器…</b><span>伺服器剛睡醒的話會比較久，幾秒後會先用這台裝置上的戰術打開。</span>';
+    const first=refreshMe().then(()=>Promise.all([teamSync(), srvSyncSettings().catch(()=>{}), !liveStrats().length ? srvSyncDoc('personal', ()=>S.db.strats, v=>{ S.db.strats=v; lsSet(LS_DB,S.db); }) : null]));
+    await wait(first, authHash?.login ? 15000 : 6000);
+  } else if(teamReady()){ try{ await teamSync(); }catch(e){} }
   // 新裝置：先從雲端拉資料，避免多出一套空白戰術
-  if(!liveStrats().length && ghReady()){
+  if(!liveStrats().length && ghLegacy()){
     $('loading').innerHTML='<b>從雲端讀取戰術中…</b>';
     try{ const {data}=await ghGet(); if(data){ S.db=mergeDb(S.db,data); lsSet(LS_DB,S.db); } }catch(e){ console.warn(e); }
   }
@@ -2022,11 +2229,16 @@ async function boot(){
   fitView(); renderAgents(); renderAbilities(); openStrat(S.curId);
   S.booted=true; updSyncBtn(); updToolTitles();
   setStatus(ghReady()?'☁ 準備同步…':'✓ 已儲存在此裝置');
+  if(authHash?.login && AUTH.user) toast(`已登入：${AUTH.user.name}`);
+  else if(authHash) await runAuthHash(authHash);
+  else if(!srvReady() && !S.ui.loginAsked && !location.hash.startsWith('#s=')){ S.ui.loginAsked=1; lsSet(LS_UI,S.ui); openLogin(); }
+  loadMembers(); presencePing(false);
   await checkHash();
   if(document.fonts?.ready) document.fonts.ready.then(()=>{ if(!S.userMoved) fitView(); });
   if(ghReady()) sync();
   setInterval(()=>{ if(document.visibilityState==='visible' && ghReady()) sync(); }, 90e3);
-  setInterval(()=>{ if(document.visibilityState==='visible' && teamReady()) teamSync(); }, 10e3);
+  setInterval(()=>{ if(document.visibilityState==='visible' && teamReady()) teamSync(); }, srvReady()?5e3:10e3);
+  setInterval(()=>{ if(document.visibilityState==='visible' && srvReady()){ refreshMe(); loadMembers(); } }, 30*60e3);
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && S.maps.length){ if(ghReady()) sync(); if(teamReady()) teamSync(); } });
 // 畫面大小改變（視窗縮放、工具列換行等）時，保持地圖中心與相對比例
