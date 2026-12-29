@@ -19,18 +19,6 @@ services:
         value: Liyun0011/valo-strats-data
       - key: SESSION_SECRET
         generateValue: true
-      # 以下是秘密，部署時在 Render 後台填寫（不會出現在程式碼裡）
-      - key: GITHUB_TOKEN
-        sync: false
-      - key: DISCORD_CLIENT_ID
-        sync: false
-      - key: DISCORD_CLIENT_SECRET
-        sync: false
-      - key: DISCORD_BOT_TOKEN
-        sync: false
-      - key: DISCORD_GUILD_ID
-        sync: false
-      - key: DISCORD_ROLE_ID
-        sync: false
-      - key: ADMIN_DISCORD_ID
-        sync: false
+      # 以下是秘密，部署後在 Render 後台 › Environment 一個一個加上（不會出現在程式碼裡）：
+      # GITHUB_TOKEN、DISCORD_CLIENT_ID、DISCORD_CLIENT_SECRET、DISCORD_BOT_TOKEN、
+      # DISCORD_GUILD_ID、DISCORD_ROLE_ID、ADMIN_DISCORD_ID
