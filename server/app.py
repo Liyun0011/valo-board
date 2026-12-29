@@ -598,6 +598,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.link_start()
             if path == "/api/link/poll":
                 return self.link_poll(q)
+            if path == "/api/link/claim" and method == "POST":
+                return self.link_claim(self.body_json())
 
             uid, me, session = self.auth()
             admin = self.is_admin(uid)
@@ -627,6 +629,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, self.presence(uid, self.body_json()), session)
             if path == "/api/link/info":
                 return self.send_json(200, self.link_info(q), session)
+            if path == "/api/link/offer" and method == "POST":
+                return self.send_json(200, self.link_offer(uid), session)
+            if path == "/api/link/offerstatus":
+                return self.send_json(200, self.link_offerstatus(uid, q), session)
             if path == "/api/link/approve" and method == "POST":
                 return self.send_json(200, self.link_approve(uid, self.body_json()), session)
             if path.startswith("/api/admin/"):
@@ -814,6 +820,60 @@ class Handler(BaseHTTPRequestHandler):
         return {"list": lst}
 
     # ---------- 其他裝置登入
+    def new_code(self):
+        used = {v["code"] for v in LINKS.values()}
+        code = None
+        while not code or code in used:
+            code = f"{secrets.randbelow(1_000_000):06d}"
+        return code
+
+    def link_offer(self, uid):
+        """已登入的裝置顯示 QR／數字，給新裝置掃或輸入（5 分鐘、只能用一次）。"""
+        if not RATE.ok("offer:" + uid, 10, 60):
+            raise HttpError(429, "太頻繁了，請等一下")
+        with LINKS_LOCK:
+            t = now()
+            for k in [k for k, v in LINKS.items() if v["exp"] < t - 60]:
+                del LINKS[k]
+            lid = secrets.token_urlsafe(18)
+            LINKS[lid] = {"code": self.new_code(), "exp": t + LINK_TTL, "status": "offer", "uid": uid}
+            return {"id": lid, "code": LINKS[lid]["code"], "expires": LINK_TTL}
+
+    def link_offerstatus(self, uid, q):
+        with LINKS_LOCK:
+            v = LINKS.get(q.get("id", ""))
+            if not v or v.get("uid") != uid:
+                return {"status": "expired"}
+            if v["status"] == "claimed":
+                return {"status": "claimed"}
+            return {"status": "offer" if v["exp"] > now() else "expired"}
+
+    def link_claim(self, b):
+        ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
+        if not RATE.ok("claim:" + ip, 8, 60):
+            raise HttpError(429, "試太多次了，請等一分鐘")
+        t = now()
+        with LINKS_LOCK:
+            hit = None
+            if b.get("id"):
+                v = LINKS.get(str(b["id"]))
+                if v and v["status"] == "offer" and v["exp"] > t:
+                    hit = v
+            else:
+                code = re.sub(r"\D", "", str(b.get("code") or ""))
+                for v in LINKS.values():
+                    if v["status"] == "offer" and v["code"] == code and v["exp"] > t:
+                        hit = v
+                        break
+            if not hit:
+                raise HttpError(404, "這組 QR code／數字已經過期或用過了，請在已登入的裝置重新產生")
+            hit["status"] = "claimed"
+            uid = hit["uid"]
+        ms = members_doc().data["members"].get(uid)
+        if not ms or ms.get("kicked"):
+            raise HttpError(401, "這個帳號不能登入")
+        return self.send_json(200, {"token": new_session(uid)})
+
     def link_start(self):
         ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
         if not RATE.ok("link:" + ip, 10, 60):
@@ -822,10 +882,7 @@ class Handler(BaseHTTPRequestHandler):
             t = now()
             for k in [k for k, v in LINKS.items() if v["exp"] < t - 60]:
                 del LINKS[k]
-            used = {v["code"] for v in LINKS.values()}
-            code = None
-            while not code or code in used:
-                code = f"{secrets.randbelow(1_000_000):06d}"
+            code = self.new_code()
             lid = secrets.token_urlsafe(18)
             LINKS[lid] = {"code": code, "exp": t + LINK_TTL, "status": "pending"}
         return self.send_json(200, {"id": lid, "code": code, "expires": LINK_TTL})

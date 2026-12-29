@@ -221,6 +221,10 @@ img.av{border-radius:50%;object-fit:cover;background:var(--panel2);flex:none;ver
 .trash .si{opacity:.75}
 .si small img.av{width:14px;height:14px;margin:-2px 3px 0 0}
 #calList.locked{opacity:.75}
+.cal .params label.alpha{display:flex;align-items:center;gap:6px;flex-basis:100%;font-size:12px;color:var(--dim)}
+.cal .params label.alpha input{flex:1;min-width:80px;accent-color:var(--red,#ff4655)}
+.cal .params label.alpha span{font-size:11px}
+.cal .params label.alpha b{min-width:34px;text-align:right;color:var(--text)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 @media (max-width:480px){ .grid2{grid-template-columns:minmax(0,1fr);gap:0} }
 .btns{display:flex;gap:6px;flex-wrap:wrap}
@@ -455,8 +459,26 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
         <canvas id="loginQR"></canvas>
         <div class="bigcode" id="loginCode">······</div>
         <p id="loginLeft" style="margin:0 0 10px;text-align:center;font-size:12px;color:var(--dim)"></p>
+        <div style="border-top:1px solid var(--line);margin:4px 0 10px;padding-top:10px;font-size:13px;line-height:1.6">或是：已登入的裝置上顯示了 6 位數字？輸入在這裡
+          <div style="display:flex;gap:6px;margin-top:6px"><input id="claimCode" inputmode="numeric" maxlength="7" placeholder="例如 123456" style="flex:1;height:40px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 10px;color:var(--text);font-size:18px;letter-spacing:3px"><button class="tool primary" id="claimBtn">登入</button></div>
+          <div id="claimMsg" style="font-size:12px;color:var(--warn);margin-top:4px"></div>
+        </div>
         <div class="btns" style="justify-content:center"><button class="tool" id="loginBack">‹ 返回</button></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="offerModal">
+  <div class="card" style="width:min(420px,100%)">
+    <div class="ph"><h2>📱 讓其他裝置登入</h2><button class="ibtn" data-close>✕</button></div>
+    <div class="body">
+      <p style="margin:0 0 4px;line-height:1.7">在要登入的新裝置上：<br>・手機：用相機掃這個 QR code<br>・電腦：打開戰術板 › 登入 ›「用其他裝置登入」，輸入下面的數字</p>
+      <canvas id="offerQR" style="display:block;margin:6px auto;width:min(240px,64vw);height:auto;image-rendering:pixelated;border-radius:8px"></canvas>
+      <div class="bigcode" id="offerCode">······</div>
+      <p id="offerLeft" style="margin:0 0 10px;text-align:center;font-size:12px;color:var(--dim)"></p>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--dim);line-height:1.6;text-align:center">只給你自己的裝置用，不要給別人看。用過一次就作廢。</p>
+      <div class="btns" style="justify-content:center"><button class="tool" id="offerTypeCode">新裝置上顯示了數字？點這裡輸入</button></div>
     </div>
   </div>
 </div>
@@ -1079,14 +1101,17 @@ function curveGeom(o, def, k){
   const cx=o.x+ux*c/2+px*b*2, cy=o.y+uy*c/2+py*b*2, ex=o.x+ux*c, ey=o.y+uy*c;
   return {cx,cy,ex,ey, mx:0.25*o.x+0.5*cx+0.25*ex, my:0.25*o.y+0.5*cy+0.25*ey};
 }
+// 技能填色濃度（0.05～0.8）：可在技能範圍裡用透明度條調；沒調過時，資訊型技能 0.1、其他 0.3
+function abilAlpha(def){ const a=parseFloat(def.alpha); return a>0 ? Math.min(.8,Math.max(.05,a)) : (def.info?.1:.3); }
 function shapeSVG(o, def, k, col, acol){
   const dash = o.team==='enemy' ? `stroke-dasharray="${7/S.view.s} ${4/S.view.s}"` : '';
-  const fill = def.info ? `fill="${acol}" fill-opacity=".1" stroke="${col}" stroke-opacity=".75" stroke-width="${1.6/S.view.s}" ${dash}` : `fill="${acol}" fill-opacity=".3" stroke="${col}" stroke-width="${2.2/S.view.s}" ${dash}`;
+  const fa = abilAlpha(def);
+  const fill = def.info ? `fill="${acol}" fill-opacity="${fa}" stroke="${col}" stroke-opacity=".75" stroke-width="${1.6/S.view.s}" ${dash}` : `fill="${acol}" fill-opacity="${fa}" stroke="${col}" stroke-width="${2.2/S.view.s}" ${dash}`;
   if(def.shape==='circle'){
     const look = SMOKE_LOOK[def._en];
     if(look){
       const R=def.r*k, vs=S.view.s;
-      return `<circle r="${R}" fill="url(#sm_${look})" stroke="${SMOKE_RIM[look]}" stroke-width="${Math.min(R*.12,3/vs)}"/>
+      return `<circle r="${R}" fill="url(#sm_${look})" fill-opacity="${Math.min(1,fa/.3).toFixed(2)}" stroke="${SMOKE_RIM[look]}" stroke-width="${Math.min(R*.12,3/vs)}"/>
         <g transform="scale(${R})" fill="none" stroke="${SMOKE_HL[look]}" stroke-opacity=".45" stroke-linecap="round">
           <path d="M-.62 .12A.62 .62 0 0 1 .28 -.52" stroke-width=".09"/><path d="M.55 .18A.52 .52 0 0 1 -.18 .56" stroke-width=".07"/><path d="M-.25 -.1A.28 .28 0 0 1 .22 .05" stroke-width=".06"/>
         </g>
@@ -1879,7 +1904,7 @@ $('importShareFile').onchange=async e=>{ const f=e.target.files[0]; e.target.val
 $('textShare').onclick=()=>{ navigator.share({title:curStrat()?.name||'VALO 戰術', url:S.shareUrl||$('textArea').value}).catch(()=>{}); };
 async function checkHash(){
   const h=location.hash;
-  if(/^#(login|loginerr|approve)=/.test(h)){ await runAuthHash(handleAuthHash()); return false; }
+  if(/^#(login|loginerr|approve|join)=/.test(h)){ await runAuthHash(handleAuthHash()); return false; }
   if(!h.startsWith('#s=')) return false;
   try{ const st=await unpackStrat(h.slice(3)); if(!S.mapById[st.map]) throw new Error('map'); enterShared(st); return true; }
   catch(e){ console.warn(e); toast('這個分享連結無法開啟'); return false; }
@@ -1911,7 +1936,7 @@ $('shareSave').onclick=()=>{
   ]);
 };
 $('shareClose').onclick=()=>{ exitShared(); openStrat(S.curId); setStatus('✓ 已儲存'); };
-window.addEventListener('hashchange',()=>{ if(S.maps.length || /^#(login|loginerr|approve)=/.test(location.hash)) checkHash(); });
+window.addEventListener('hashchange',()=>{ if(S.maps.length || /^#(login|loginerr|approve|join)=/.test(location.hash)) checkHash(); });
 
 /* ---------------- QR code 產生器（byte 模式，自己實作，不靠外部程式庫） ---------------- */
 const QR = (()=>{
@@ -2043,7 +2068,7 @@ function updAccount(){
     el.innerHTML=`<div class="acctRow">${avatarImg(u,40)}<div><b>${esc(u?.name||'已登入')}</b> ${isAdmin()?'<span class="badge adm">管理員</span>':''}<div style="font-size:12px;color:var(--dim)">私人戰術和隊伍共同戰術都會自動同步</div></div></div>
       <div class="btns"><button class="tool primary" id="approveBtn">📱 讓其他裝置登入</button><button class="tool" id="btnSyncNow2">立即同步</button><button class="tool" id="logoutBtn">登出</button></div>
       ${sharedLocked()?'<p style="font-size:12px;color:var(--dim);margin:8px 0 0">技能範圍、自訂小地圖、地名和地圖方向是<b>全隊共用</b>的，由管理員調整。</p>':''}`;
-    $('approveBtn').onclick=approveByCode; $('logoutBtn').onclick=()=>askConfirm('登出這台裝置？（戰術會留在這台裝置上）', ()=>{ logoutLocal('已登出'); });
+    $('approveBtn').onclick=openOffer; $('logoutBtn').onclick=()=>askConfirm('登出這台裝置？（戰術會留在這台裝置上）', ()=>{ logoutLocal('已登出'); });
     $('btnSyncNow2').onclick=()=>{ msg('syncMsg','同步中…'); Promise.all([sync(true),teamSync(true)]); };
   } else {
     el.innerHTML=`<p>用 Discord 登入後，戰術會跟著帳號走，也能和隊友一起編輯共同戰術。沒登入的話，戰術只存在這台裝置。</p>
@@ -2058,8 +2083,36 @@ function approveByCode(){
   askText('讓其他裝置登入：輸入另一台裝置上顯示的 6 位數字（手機可以直接用相機掃那台的 QR code）','','',async v=>{
     const code=(v||'').replace(/\D/g,''); if(code.length!==6){ if(v) toast('請輸入 6 位數字'); return; }
     try{ await api('POST','/api/link/approve',{code}); toast('✓ 已讓那台裝置登入'); }catch(e){ toast('✗ '+e.message); }
-  }, {hideDefault:true, resetLabel:null});
+  }, {hideDefault:true, resetLabel:null, okLabel:'同意登入'});
   $('pmInput').setAttribute('inputmode','numeric');
+}
+let offerPoll=null, offerTick=null;
+function stopOffer(){ clearInterval(offerPoll); clearInterval(offerTick); offerPoll=offerTick=null; }
+async function openOffer(){
+  if(!srvReady()){ openLogin(); return; }
+  showModal('settingsModal',false); showModal('offerModal',true); stopOffer();
+  $('offerCode').textContent='······'; $('offerLeft').textContent='產生中…（伺服器剛睡醒的話要等一下）';
+  const cv=$('offerQR'); cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  let r; try{ r=await api('POST','/api/link/offer'); }catch(e){ $('offerLeft').textContent='✗ '+e.message; return; }
+  QR.toCanvas(siteUrl()+'#join='+r.id, cv, 6);
+  $('offerCode').textContent=r.code.slice(0,3)+' '+r.code.slice(3);
+  const end=Date.now()+r.expires*1000;
+  const tick=()=>{ const s=Math.max(0,Math.round((end-Date.now())/1000)); if(!s){ $('offerLeft').textContent='已失效，關掉再開一次就會產生新的'; stopOffer(); return; } $('offerLeft').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} 後失效`; };
+  tick(); offerTick=setInterval(tick,1000);
+  offerPoll=setInterval(async()=>{ try{ const st=await api('GET','/api/link/offerstatus?id='+encodeURIComponent(r.id)); if(st.status==='claimed'){ stopOffer(); showModal('offerModal',false); toast('✓ 另一台裝置已經登入了'); } }catch(e){} }, 2500);
+}
+document.querySelector('#offerModal [data-close]').addEventListener('click', stopOffer);
+$('offerTypeCode').onclick=()=>{ stopOffer(); showModal('offerModal',false); approveByCode(); };
+async function claimLogin(body){
+  try{ const r=await api('POST','/api/link/claim', body); stopLinkPoll(); showModal('loginModal',false); await loginWith(r.token); return true; }
+  catch(e){ return e.message; }
+}
+$('claimBtn').onclick=async()=>{ const code=$('claimCode').value.replace(/\D/g,''); if(code.length!==6){ $('claimMsg').textContent='請輸入 6 位數字'; return; } $('claimMsg').textContent='登入中…'; const r=await claimLogin({code}); if(r!==true) $('claimMsg').textContent='✗ '+r; };
+$('claimCode').addEventListener('keydown',e=>{ if(e.key==='Enter') $('claimBtn').click(); });
+async function joinById(id){
+  if(srvReady()){ toast('這台裝置已經登入了'); return; }
+  setStatus('☁ 登入中…');
+  const r=await claimLogin({id}); if(r!==true){ openLogin(r); }
 }
 async function approveById(id){
   if(!srvReady()){ openLogin('要先在這台裝置登入，才能讓其他裝置登入。'); return; }
@@ -2074,6 +2127,7 @@ function handleAuthHash(){
   if((m=h.match(/^#login=(.+)$/))){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return {login:decodeURIComponent(m[1])}; }
   if((m=h.match(/^#loginerr=(\w+)/))){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return {err:LOGIN_ERR[m[1]]||LOGIN_ERR.discord}; }
   if((m=h.match(/^#approve=([\w-]+)/))){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return {approve:m[1]}; }
+  if((m=h.match(/^#join=([\w-]+)/))){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return {join:m[1]}; }
   return null;
 }
 async function runAuthHash(r){
@@ -2081,6 +2135,7 @@ async function runAuthHash(r){
   if(r.login) await loginWith(r.login);
   else if(r.err) openLogin(r.err);
   else if(r.approve) approveById(r.approve);
+  else if(r.join) await joinById(r.join);
   return true;
 }
 
@@ -2144,16 +2199,20 @@ function renderCalib(){
     const inputs=def?paramsFor(def).map(([k,l])=>`<label>${l}<input type="number" step="0.05" min="0" data-cal="${esc(ab.en)}" data-k="${k}" value="${def[k]}"></label>`).join(''):'';
     const badge = def ? (custom?'<span class="badge ok">自訂</span>':'<span class="badge">待校準</span>') : '';
     return `<div class="cal" id="cal-${esc(ab.slot)}"><img src="${esc(ab.icon||'')}"><div class="nm">${ab.key} · ${esc(ab.tw)} ${badge}<small>${esc(ab.en)}</small></div>
-      <select data-calshape="${esc(ab.en)}">${opts}</select><div class="params">${inputs}${def?`<label><input type="checkbox" data-calinfo="${esc(ab.en)}" ${def.info?'checked':''}>淡色（非傷害）</label>`:''}${custom?`<button class="tool" data-calreset="${esc(ab.en)}" style="height:32px">還原預設</button>`:''}</div></div>`;
+      <select data-calshape="${esc(ab.en)}">${opts}</select><div class="params">${inputs}${def?`<label class="alpha" title="技能範圍的填色濃淡">透明度<span>淡</span><input type="range" min="5" max="80" step="5" data-calalpha="${esc(ab.en)}" value="${Math.round(abilAlpha(def)*100)}"><span>深</span><b>${Math.round(abilAlpha(def)*100)}%</b></label>`:''}${custom?`<button class="tool" data-calreset="${esc(ab.en)}" style="height:32px">還原預設</button>`:''}</div></div>`;
   }).join('');
   if(lock) $('calList').querySelectorAll('input,select,button').forEach(x=>x.disabled=true);
 }
+$('calList').addEventListener('input', e=>{ const ca=e.target.closest('[data-calalpha]'); if(!ca || sharedLocked()) return;
+  ca.parentElement.querySelector('b').textContent=ca.value+'%';
+  const en=ca.dataset.calalpha, cur=S.db.calib[en]||{v:{}}; S.db.calib[en]={v:Object.assign({},cur.v,{alpha:ca.value/100}), updatedAt:cur.updatedAt||0}; renderObjects(); });
 $('calAgent').onchange=e=>{ e.target._touched=true; renderCalib(); };
 $('calList').addEventListener('change', e=>{
   if(guardShared()){ renderCalib(); return; }
-  const ci=e.target.closest('[data-calinfo]');
-  if(ci){ const en=ci.dataset.calinfo, base=ABIL[en]||{}, cur=S.db.calib[en]||{v:{}}; const v=Object.assign({},cur.v);
-    if(!!base.info===ci.checked) delete v.info; else v.info=ci.checked;
+  const ca=e.target.closest('[data-calalpha]');
+  if(ca){ const en=ca.dataset.calalpha, cur=S.db.calib[en]||{v:{}}, v=Object.assign({},cur.v), base=ABIL[en]||{};
+    const a=Math.round(parseFloat(ca.value))/100, dflt=base.info?.1:.3;
+    if(Math.abs(a-dflt)<.001) delete v.alpha; else v.alpha=a;
     S.db.calib[en]={v, updatedAt:Date.now()}; persist(); renderCalib(); renderObjects(); return; }
   const sh=e.target.closest('[data-calshape]');
   if(sh){ const en=sh.dataset.calshape, val=sh.value, base=ABIL[en];
@@ -2183,7 +2242,7 @@ function askChoice(t, buttons){
 let pmCb=null;
 function askText(title, value, def, cb, opt={}){
   $('pmTitle').textContent=title; $('pmInput').value=value; $('pmDefault').textContent='預設：'+def; pmCb=cb;
-  $('pmDefault').style.display=opt.hideDefault?'none':''; const rb=$('pmReset');
+  $('pmDefault').style.display=opt.hideDefault?'none':''; const rb=$('pmReset'); $('pmOk').textContent=opt.okLabel||'儲存'; $('pmInput').removeAttribute('inputmode');
   if(opt.resetLabel===null){ rb.style.display='none'; } else { rb.style.display=''; rb.textContent=opt.resetLabel||'還原預設'; }
   showModal('promptModal',true);
   setTimeout(()=>{ $('pmInput').focus(); $('pmInput').select(); },50);
@@ -2231,7 +2290,7 @@ async function boot(){
   setStatus(ghReady()?'☁ 準備同步…':'✓ 已儲存在此裝置');
   if(authHash?.login && AUTH.user) toast(`已登入：${AUTH.user.name}`);
   else if(authHash) await runAuthHash(authHash);
-  else if(!srvReady() && !S.ui.loginAsked && !location.hash.startsWith('#s=')){ S.ui.loginAsked=1; lsSet(LS_UI,S.ui); openLogin(); }
+  else if(!srvReady() && !S.ui.loginAsked && !location.hash.startsWith('#s=') && !authHash){ S.ui.loginAsked=1; lsSet(LS_UI,S.ui); openLogin(); }
   loadMembers(); presencePing(false);
   await checkHash();
   if(document.fonts?.ready) document.fonts.ready.then(()=>{ if(!S.userMoved) fitView(); });
