@@ -51,6 +51,8 @@ button:disabled{opacity:.4}
 .hdr.m-eco{background:#5c1722}.hdr.m-full{background:#0f3d30}.hdr.m-half{background:#4d3610}.hdr.m-last{background:#3d1f63}.hdr.m-pistol{background:#17324a}
 .hdr .box,.hdr .money.box,.hdr .adj button{background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.12)}
 .m-eco .call b{color:#ffb3ba}.m-full .call b{color:#7ff0c9}.m-half .call b{color:#ffd27a}.m-last .call b{color:#d4b3ff}
+.thint{display:none;font-size:13.5px;line-height:1.4;border-radius:10px;padding:6px 10px;background:rgba(0,0,0,.35);border:1px solid var(--amber);color:#ffe2a8}
+.thint.co,.thint.gun{display:block}.thint b{color:#fff}
 .pip{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #8b9bab;margin:0 2px;vertical-align:-1px;box-sizing:border-box}
 .pip.f{background:var(--amber);border-color:var(--amber)}.pip.h{background:var(--text);border-color:var(--text)}.pip.b{background:var(--ok);border-color:var(--ok)}
 .call{flex:none;background:rgba(0,0,0,.28) !important;color:#fff;border-radius:10px;padding:4px 12px;display:flex;align-items:center;gap:10px;min-height:40px}
@@ -188,6 +190,7 @@ button:disabled{opacity:.4}
   </div>
   <div class="adj" id="adj" aria-label="快速調整錢"><button class="m" data-adj="-200">−200</button><button class="m" data-adj="-100">−100</button><button class="p" data-adj="100">+100</button><button class="p" data-adj="200">+200</button></div>
   <div class="team" id="team" aria-label="隊友的錢"></div>
+  <div class="thint" id="thint" aria-live="polite"></div>
   <section class="call" id="call" aria-live="polite"><b id="callT">—</b><span id="callW"></span><div class="keep" id="callK"></div></section>
  </div>
 
@@ -590,7 +593,24 @@ async function api(method,path,body){
   return j;
 }
 const mateList=()=>ROOM?Object.entries(ROOM.members).filter(([u])=>u!==ME.id).map(([u,m])=>({id:u,...m})):[];
+/* 隊伍提示（只給有錢的人看）：隊友大多沒錢 → 一起存；少數人沒錢 → 你可以發槍 */
+function drawHint(){
+  const el=$('thint'); el.innerHTML=''; el.className='thint';
+  if(!S.room||!ROOM||!X||!D||S.play===cur()) return;
+  const c=cur(); if(c===1||c===13||c>=25||c===12||c===24) return;
+  const mates=mateList().filter(m=>m.round===c); if(!mates.length) return;
+  const canFull=m=>(m.p&&isRifle(m.p))||m.start>=RP()+ARM.heavy.cost;
+  const poor=mates.filter(m=>!canFull(m)), team=mates.length+1;
+  const needNow=(isRifle(X.P)?0:RP())+(X.A==='heavy'?0:ARM.heavy.cost)+mustNext();
+  if(D.mode!=='full') return;                       // 你自己不夠全起：不打擾你
+  if(poor.length>=Math.ceil(team/2)){
+    el.className='thint co'; el.innerHTML=`👥 隊友 ${poor.length} 人錢不夠全起（${esc(poor.map(m=>m.name).join('、'))}）→ 考慮<b>一起存</b>，共進退`; return; }
+  const extra=X.start-needNow, gunless=poor.filter(m=>!(m.p&&isRifle(m.p))&&m.start<RP()).sort((a,b)=>a.start-b.start);
+  if(gunless.length&&extra>=RP()){ const m=gunless[0];
+    el.className='thint gun'; el.innerHTML=`🔫 你全起後還剩 ${f(extra)}，<b>可以發槍給 ${esc(m.name)}</b>（他只有 ${f(m.start)}）`; }
+}
 function drawTeam(){
+  drawHint();
   const el=$('team'); if(!S.room||!ROOM){ el.innerHTML=''; return; }
   const c=cur(), t=Date.now()/1000, list=mateList().sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant')).slice(0,4);
   el.innerHTML=list.length?list.map(m=>{ const a=agentOf(m.agent), gun=m.p?wOf(m.p):null, okm=(gun&&isRifle(m.p))||m.left>=RP()+ARM.heavy.cost;
