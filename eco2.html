@@ -53,6 +53,12 @@ button:disabled{opacity:.4}
 .m-eco .call b{color:#ffb3ba}.m-full .call b{color:#7ff0c9}.m-half .call b{color:#ffd27a}.m-last .call b{color:#d4b3ff}
 .thint{display:none;font-size:13.5px;line-height:1.4;border-radius:10px;padding:6px 10px;background:rgba(0,0,0,.35);border:1px solid var(--amber);color:#ffe2a8}
 .thint.co,.thint.gun{display:block}.thint b{color:#fff}
+.rno{font-size:12px;background:rgba(0,0,0,.3);border-radius:4px;padding:0 6px;color:#c9d3dc}.rno:empty{display:none}
+.who{flex-direction:column;align-items:stretch;gap:10px}
+.roomBtn{width:100%;min-height:72px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:8px 14px;border-radius:14px;border-width:2px;text-align:left}
+.roomBtn b{font-size:20px}.roomBtn span{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.roomBtn span img{width:22px;height:22px;border-radius:50%}.roomBtn i{font-style:normal;margin-left:6px;color:var(--amber)}
+.roomBtn.busy{border-color:var(--ok);background:#12312a}.roomBtn.busy span{color:var(--text)}
 .pip{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #8b9bab;margin:0 2px;vertical-align:-1px;box-sizing:border-box}
 .pip.f{background:var(--amber);border-color:var(--amber)}.pip.h{background:var(--text);border-color:var(--text)}.pip.b{background:var(--ok);border-color:var(--ok)}
 .call{flex:none;background:rgba(0,0,0,.28) !important;color:#fff;border-radius:10px;padding:4px 12px;display:flex;align-items:center;gap:10px;min-height:40px}
@@ -178,7 +184,7 @@ button:disabled{opacity:.4}
  <div class="hdr" id="hdr">
   <div class="top">
     <a href="./">‹ 戰術板</a>
-    <div class="rinfo"><b>第 <span class="num" id="rnd">1</span> 局</b><button class="side" id="side" aria-label="改攻守"></button><span class="num" id="score">0:0</span><span class="dim" id="streak"></span></div>
+    <div class="rinfo"><b>第 <span class="num" id="rnd">1</span> 局</b><button class="side" id="side" aria-label="改攻守"></button><span class="rno" id="rnoT"></span><span class="num" id="score">0:0</span><span class="dim" id="streak"></span></div>
     <button id="undo" aria-label="復原">↶</button>
     <button id="endBtn" class="endb">🏁 結束</button>
   </div>
@@ -296,7 +302,7 @@ const agentOf=id=>AG.find(a=>a.id===id);
 /* ===== 存檔（這支手機） ===== */
 const DEMO=/[?&]demo\b/.test(location.search);   // 練習模式：假隊友，不連伺服器
 const LS=DEMO?'vp_eco2_demo_v1':'vp_eco2_solo_v1';
-const blank=()=>({side0:null,agent:null,ev:{},rd:{},started:false,room:null,t:0});
+const blank=()=>({side0:null,agent:null,ev:{},rd:{},started:false,room:null,rno:null,t:0});
 let S=blank(), H=[], K={}, rifle='vandal';
 try{const d=JSON.parse(localStorage.getItem(LS)||'null'); if(d){ if(d.S) S=d.S; H=d.H||[]; K=d.K||{}; rifle=d.rifle||rifle; }}catch(e){}
 if(S.started===undefined){ S.started=Object.keys(S.ev||{}).length>0; S.room=null; S.t=Date.now(); }
@@ -369,7 +375,7 @@ function suggest(x,D){
 let X=null, D=null, SG=null;
 function render(){
   const c=cur(); X=money(c); D=decide(X,c); SG={w:new Set(),a:null,k:{}};   // 購買畫面不推薦，只記錄自己買的
-  $('rnd').textContent=c;
+  $('rnd').textContent=c; $('rnoT').textContent=S.room&&S.rno?'房'+S.rno:'';
   const sd=sideOf(c); $('side').textContent=S.side0?(c>=25?'延長・':'')+(sd==='atk'?'進攻':'防守'):'選攻守'; $('side').className='side '+(S.side0?sd:'');
   let us=0,th=0; for(let r=1;r<c;r++) S.ev[r].win?us++:th++; $('score').textContent=us+':'+th;
   $('streak').textContent=X.st&&c!==13&&c<25?'連輸 '+X.st:'';
@@ -572,6 +578,8 @@ function fakeTick(){
 async function fakeApi(method,path,body){
   await new Promise(ok=>setTimeout(ok,80)); const b=body||{}, t=Date.now()/1000;
   if(path.startsWith('/api/me')) return {id:'me',name:'你'};
+  if(path.startsWith('/api/rooms')){ const r=FAKE.room; const sum=r?{members:Object.entries(r.members).map(([u,m])=>({id:u,name:m.name,av:m.av})),round:Object.keys(r.ev).length+1}:{members:[{id:'b1',name:'小明',av:''},{id:'b2',name:'阿華',av:''},{id:'b3',name:'小美',av:''}],round:1};
+    return {rooms:{'1':sum,'2':null,'3':null}}; }
   if(path.startsWith('/api/room/start')){ if(!FAKE.room||b.new){ const ags=[...AG].sort(()=>Math.random()-.5);
       FAKE.room={id:'demo',v:1,ev:{},side0:null,members:{}};
       [['b1','小明'],['b2','阿華'],['b3','小美']].forEach(([u,n],i)=>FAKE.room.members[u]={name:n,av:ags[i]?.icon||'',agent:ags[i]?.id||null,round:1,start:800,left:800,p:null,a:null,ph:'buy',bt:t+3,cr:800,t}); }
@@ -616,7 +624,7 @@ function drawTeam(){
   el.innerHTML=list.length?list.map(m=>{ const a=agentOf(m.agent), gun=m.p?wOf(m.p):null, okm=(gun&&isRifle(m.p))||m.left>=RP()+ARM.heavy.cost;
       const sub=(m.round===c&&m.ph==='play'?'✓ ':'')+(m.round!==c?'第 '+m.round+' 局':gun?gun.tw:'標配');
       return `<div class="tm ${okm?'ok':m.left<RP()?'low':''} ${t-m.t>60?'old':''}" title="${esc(m.name)}"><img src="${esc(a?.icon||m.av||'')}" alt=""><div><b class="num">${f(m.left)}</b><small class="${!gun&&m.round===c?'nogun':''}">${esc(m.name)}・${esc(sub)}</small></div></div>`; }).join('')
-    :`<div class="tm" style="grid-column:1/-1;justify-content:center"><small>等隊友加入…（隊友打開經濟板按「開始比賽」就會出現）</small></div>`;
+    :`<div class="tm" style="grid-column:1/-1;justify-content:center"><small>等隊友加入…（叫隊友選「房間 ${S.rno||1}」）</small></div>`;
 }
 function pushMe(){
   if(!S.room||!ME.token||!X) return;
@@ -626,11 +634,11 @@ function pushMe(){
 }
 async function roomPost(act,b){
   if(!S.room||!ME.token) return;
-  try{ const j=await api('POST','/api/room/'+act,{id:S.room,...b}); if(j.gone) await rejoin(); else if(j.room) applyRoom(j.room); }catch(e){ console.warn(e); }
+  try{ const j=await api('POST','/api/room/'+act,{id:S.room,room:S.rno||'1',...b}); if(j.gone) await rejoin(); else if(j.room) applyRoom(j.room); }catch(e){ console.warn(e); }
 }
 async function rejoin(){   // 伺服器重開或房間不見了：用手機上這份接回去
   const ev={}; for(const k in S.ev) ev[k]={win:S.ev[k].win,plant:S.ev[k].plant};
-  const j=await api('POST','/api/room/start',{id:S.room,side0:S.side0,ev}); lastMe=''; applyRoom(j.room); pushMe();
+  const j=await api('POST','/api/room/start',{id:S.room,room:S.rno||'1',side0:S.side0,ev}); lastMe=''; applyRoom(j.room); pushMe();
 }
 function applyRoom(r){
   if(!r||!S.started) return;
@@ -661,7 +669,7 @@ async function poll(){
   clearTimeout(pollT);
   if(S.room&&ME.token&&!document.hidden&&!busy){
     busy=true;
-    try{ const j=await api('GET','/api/room?id='+encodeURIComponent(S.room)+'&v='+(ROOM?.v||''));
+    try{ const j=await api('GET','/api/room?room='+(S.rno||'1')+'&id='+encodeURIComponent(S.room)+'&v='+(ROOM?.v||''));
       if(!j.same){ if(!j.room||j.room.id!==S.room&&!j.room.members[ME.id]) await rejoin(); else applyRoom(j.room); } }
     catch(e){ console.warn(e); }
     busy=false;
@@ -674,32 +682,32 @@ setInterval(()=>{ lastMe=''; pushMe(); },25000);   // 讓隊友知道你還在
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
 
 /* 開始比賽 → 選角 → 攻守 */
-let startRoom=null;
-async function showStart(){ startRoom=null;
-  $('startNote').innerHTML=(DEMO?'練習模式：會有 3 個假隊友陪你，試試看隊友同步的樣子。<br><a href="eco2.html" style="color:var(--dim)">回到正式的經濟板</a>':ME.token?'按下去後選角色、選攻守，跟遊戲一樣':'沒有登入：只算你自己的錢。到戰術板用 Discord 登入，就能看到隊友的錢、一起同步輸贏。')
+let ROOMS={};
+async function showStart(){
+  $('startNote').innerHTML=(DEMO?'練習模式：會有 3 個假隊友陪你，試試看隊友同步的樣子。<br><a href="eco2.html" style="color:var(--dim)">回到正式的經濟板</a>':ME.token?'選一個房間，跟隊友說「我在房間 1」就好。':'沒有登入：只算你自己的錢。到戰術板用 Discord 登入，就能跟隊友一起用。')
     +(DEMO?'':'<br><br><a href="eco2.html?demo" style="color:var(--amber)">🧪 一個人想試試看隊友同步？開練習模式</a>');
-  $('startBtn').textContent='▶ 開始比賽'; $('startWho').innerHTML=''; show('startSheet');
+  $('startBtn').textContent='▶ 開始比賽'; $('startBtn').style.display=ME.token?'none':''; $('startWho').innerHTML=''; show('startSheet');
   if(!ME.token) return;
-  try{ const j=await api('GET','/api/room'); const r=j.room; startRoom=r;
-    const ms=r?Object.entries(r.members).filter(([u])=>u!==ME.id).map(([,m])=>m):[];
-    if(ms.length){
-      $('startBtn').textContent='▶ 加入 '+ms[0].name+(ms.length>1?' 等 '+ms.length+' 人':'')+' 的比賽';
-      $('startWho').innerHTML=ms.map(m=>`<img src="${esc(m.av||'')}" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')+(Object.keys(r.ev).length?`<span class="dim" style="font-size:13px">已經打到第 ${Object.keys(r.ev).length+1} 局</span>`:''); }
-  }catch(e){}
+  const draw=()=>{ $('startWho').innerHTML=['1','2','3'].map(n=>{ const r=ROOMS[n], ms=r?r.members.filter(m=>m.id!==ME.id):[];
+      return `<button class="roomBtn ${ms.length?'busy':''}" data-rn="${n}"><b>房間 ${n}</b><span>${ms.length?ms.map(m=>`<img src="${esc(m.av||'')}" alt="">`).join('')+esc(ms.map(m=>m.name).join('、'))+`<i>第 ${r.round} 局</i>`:'空的・按了就開一場'}</span></button>`; }).join(''); };
+  draw();
+  try{ const j=await api('GET','/api/rooms'); ROOMS=j.rooms||{}; draw(); }catch(e){}
 }
-$('startBtn').onclick=async()=>{
+async function startIn(rn){
   const ag=S.agent; S=blank(); S.agent=ag; S.started=true; H=[]; lastMe='';
-  if(ME.token){ $('startBtn').textContent='連線中…';
-    const others=startRoom?Object.keys(startRoom.members).filter(u=>u!==ME.id).length:0;
-    try{ const j=await api('POST','/api/room/start',startRoom&&!others?{new:true}:{}); const r=j.room; S.room=r.id; ROOM=r;
+  if(ME.token&&rn){ S.rno=rn;
+    const r0=ROOMS[rn], others=r0?r0.members.filter(m=>m.id!==ME.id).length:0;
+    try{ const j=await api('POST','/api/room/start',{room:rn,...(r0&&!others?{new:true}:{})}); const r=j.room; S.room=r.id; ROOM=r;
       if(r.side0) S.side0=r.side0;
       Object.keys(r.ev).map(Number).sort((a,b)=>a-b).forEach(k=>{ S.ev[k]={win:r.ev[k].win,plant:r.ev[k].plant,alive:false}; });
       if(Object.keys(r.ev).length) toast('接上第 '+cur()+' 局。錢不對的話點一下錢改成遊戲裡的數字');
-    }catch(e){ toast('連不到伺服器，先用單人模式'); }
+    }catch(e){ S.rno=null; toast('連不到伺服器，先用單人模式'); }
   }
   hide('startSheet'); render(); poll();
   FLOW='agent'; openAg();
-};
+}
+$('startBtn').onclick=()=>startIn(null);
+$('startWho').addEventListener('click',e=>{ const b=e.target.closest('[data-rn]'); if(b) startIn(b.dataset.rn); });
 function openSide(){ const c=cur();
   $('sideTitle').textContent=c===1?'這場我們先？':'第 '+c+' 局我們是？';
   $('sideSub').textContent=(S.room?'一個人選就好，隊友會跟著變。':'')+'打到第 13 局會自動換邊。'; show('sideSheet'); }
@@ -709,7 +717,7 @@ document.querySelector('.sidebig').addEventListener('click',e=>{ const b=e.targe
   const s0=c<=12?x:c<=24?o:(c%2?x:o);   // 換算成「第 1 局是哪邊」
   snap(); S.side0=s0; hide('sideSheet'); render(); roomPost('shared',{side0:s0}); });
 function endMatch(){
-  if(S.room&&ME.token) api('POST','/api/room/leave',{id:S.room}).catch(()=>{});
+  if(S.room&&ME.token) api('POST','/api/room/leave',{id:S.room,room:S.rno||'1'}).catch(()=>{});
   const ag=S.agent; S=blank(); S.agent=ag; H=[]; ROOM=null; render(); showStart();
 }
 

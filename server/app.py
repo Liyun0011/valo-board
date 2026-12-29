@@ -458,7 +458,7 @@ LINKS_LOCK = threading.Lock()
 # 誰在看／誰在編輯：只放記憶體
 PRESENCE = {}        # stratId -> {uid: {"t": seen, "e": editTime}}
 PRES_LOCK = threading.Lock()
-ROOM = None          # 經濟板：目前這場比賽（只放記憶體，比賽結束就丟掉）
+ROOMS = {"1": None, "2": None, "3": None}   # 經濟板：三個房間，各放一場比賽（只放記憶體，比賽結束就丟掉）
 ROOM_LOCK = threading.Lock()
 ROOM_IDLE = 3 * 3600  # 3 小時沒人動就當作結束
 
@@ -630,6 +630,8 @@ class Handler(BaseHTTPRequestHandler):
                                                          for k, v in ms.items() if not v.get("kicked")}}, session)
             if path == "/api/presence" and method == "POST":
                 return self.send_json(200, self.presence(uid, self.body_json()), session)
+            if path == "/api/rooms":
+                return self.send_json(200, self.rooms_summary(), session)
             m = re.fullmatch(r"/api/room(?:/(start|me|shared|leave))?", path)
             if m:
                 return self.send_json(200, self.room(m.group(1), method, uid, me, q,
@@ -827,17 +829,30 @@ class Handler(BaseHTTPRequestHandler):
         return {"list": lst}
 
     # ---------- 經濟板：比賽房間
-    def room(self, act, method, uid, me, q, b):
-        global ROOM
-        t = now()
-        with ROOM_LOCK:
-            r = ROOM
+    def room_clean(self, t):
+        for n, r in ROOMS.items():
             if r and (t - r["t"] > ROOM_IDLE or not r["members"]):
-                r = ROOM = None
+                ROOMS[n] = None
+                continue
             for u in list(r["members"]) if r else []:          # 關掉網頁很久的人移出
                 if t - r["members"][u]["t"] > 600:
                     del r["members"][u]
                     r["v"] += 1
+
+    def rooms_summary(self):
+        with ROOM_LOCK:
+            self.room_clean(now())
+            return {"rooms": {n: ({"members": [{"id": u, "name": m["name"], "av": m.get("av")} for u, m in r["members"].items()],
+                                   "round": len(r["ev"]) + 1} if r else None) for n, r in ROOMS.items()}}
+
+    def room(self, act, method, uid, me, q, b):
+        t = now()
+        rn = str(b.get("room") or q.get("room") or "1")
+        if rn not in ROOMS:
+            raise HttpError(400, "沒有這個房間")
+        with ROOM_LOCK:
+            self.room_clean(t)
+            r = ROOMS[rn]
             if act is None:
                 if r and q.get("v") == str(r["v"]) and q.get("id") == r["id"]:
                     return {"same": True}
@@ -856,11 +871,14 @@ class Handler(BaseHTTPRequestHandler):
                     old = str(b.get("id") or "")[:20]
                     restore = (not b.get("new")) and old and isinstance(b.get("ev"), dict)   # 伺服器重開過：用手機上那份接回來
                     ev = b["ev"] if restore else {}
-                    r = ROOM = {"id": old if restore else secrets.token_hex(4), "v": 1, "by": uid, "startedAt": t, "t": t,
+                    r = ROOMS[rn] = {"id": old if restore else secrets.token_hex(4), "v": 1, "by": uid, "startedAt": t, "t": t,
                                 "side0": b.get("side0") if restore and b.get("side0") in ("atk", "def") else None,
                                 "ev": {str(int(k)): {"win": bool(v.get("win")), "plant": bool(v.get("plant")), "by": uid}
                                        for k, v in list(ev.items())[:60] if str(k).isdigit() and isinstance(v, dict)},
                                 "members": {}}
+                for n2, r2 in ROOMS.items():          # 一個人同時只在一個房間
+                    if n2 != rn and r2 and r2["members"].pop(uid, None) is not None:
+                        r2["v"] += 1
                 member()
                 r["t"] = t
                 r["v"] += 1
@@ -871,7 +889,7 @@ class Handler(BaseHTTPRequestHandler):
                 if r["members"].pop(uid, None) is not None:
                     r["v"] += 1
                 if not r["members"]:
-                    ROOM = None
+                    ROOMS[rn] = None
                     return {"room": None}
                 return {"room": r}
             e = member()
