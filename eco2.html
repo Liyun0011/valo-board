@@ -129,7 +129,7 @@ button:disabled{opacity:.4}
 .mode button{flex:1;min-width:64px}
 .mode button.on{background:#3a141a;border-color:var(--red);color:#ff8a94;font-weight:700}
 .mustH{font-size:24px;margin:2px 0 6px;line-height:1.3}
-.mustH span{color:var(--amber);font-size:32px;font-weight:900;padding:0 4px}
+.mustH span{color:var(--amber);font-size:30px;font-weight:900;padding:0 4px 0 0}
 .krow .info{grid-column:2/-1;font-size:12px;color:var(--dim);margin-top:-4px}
 .mode button{min-height:34px;font-size:13px}
 .mode button.on.must{background:#3a141a;border-color:var(--red);color:#ff8a94}
@@ -196,7 +196,7 @@ button:disabled{opacity:.4}
     <div class="qq">我活著嗎？</div><div class="seg" id="alive"><button data-v="1">我活著</button><button data-v="0">我死了</button></div>
     <div class="qq">我殺了幾個 <small>每個 +200，不確定就先略過</small></div>
     <div class="kills" id="kills"></div>
-    <div id="pKitBox"><div class="qq">必起技能沒用掉的 <small>選剩幾個，會留到下一局</small></div><div id="pKit"></div></div>
+    <div id="pKitBox"><div class="qq">全起技能沒用掉的 <small>選剩幾個，會留到下一局</small></div><div id="pKit"></div></div>
     <div id="pPred"></div>
     <div class="err" id="pErr"></div>
     <button class="go" id="pNext" style="margin-top:6px">下一局 →</button>
@@ -224,8 +224,8 @@ button:disabled{opacity:.4}
 
 <div class="sheet" id="kitSheet"><div class="card">
   <div class="dim" id="kitTitle" style="font-size:14px">技能</div>
-  <h3 class="mustH">哪些技能每局<span>必起</span>？</h3>
-  <div class="sub">其他的你自己決定。存錢局會幫你留夠下局「長槍＋大甲＋必起技能」的錢。</div>
+  <h3 class="mustH"><span>全起</span>時，技能要買哪些？要幾個？</h3>
+  <div class="sub">只用來算存錢局要留多少錢（下局長槍＋大甲＋這些技能）。購買畫面不會推薦，你買什麼就記什麼。</div>
   <div id="kitList"></div>
   <p class="note">招牌技能每局免費 1 個。價格跟遊戲不同可以直接改。購買畫面上的技能點一下 +1，滿了再點一下歸零。</p>
   <button class="go" id="kitDone">好了</button>
@@ -328,15 +328,15 @@ const sideOf=r=>{const a=S.side0||'atk',b=a==='atk'?'def':'atk'; return r<=12?a:
 function decide(x,c){
   const must=mustNext(), full=RP()+ARM.heavy.cost+must;      // 下一局長槍＋大甲＋必買技能
   const needNow=(isRifle(x.P)?0:RP())+(x.A==='heavy'?0:ARM.heavy.cost)+must;
-  if(c===1||c===13) return{mode:'pistol',call:'手槍局',why:'800：輕型護盾＋必買技能，其他自己決定。'};
+  if(c===1||c===13) return{mode:'pistol',call:'手槍局',why:'800：自己決定怎麼買。'};
   if(c>=25) return{mode:'full',call:'全起',why:'延長賽每局都是 5,000，直接全起。'};
   if(c===12||c===24) return{mode:'last',call:'全部花掉',why:c===12?'上半場最後一局，打完會重置成 800。':'打完這局錢會重置，全部花掉。'};
-  if(x.start>=needNow) return{mode:'full',call:'全起',why:'夠長槍＋大甲'+(must?'＋必買技能':'')+(isRifle(x.P)?'（留著手上的槍）':'')+'，買完剩 '+f(x.start-needNow)+'。'};
+  if(x.start>=needNow) return{mode:'full',call:'全起',why:'夠長槍＋大甲'+(must?'＋技能':'')+(isRifle(x.P)?'（留著手上的槍）':'')+'，買完剩 '+f(x.start-needNow)+'。'};
   const lb=LB[Math.min(x.st,2)], keep=Math.max(0,full-lb), spend=x.start-keep;   // 就算輸了又死了，下一局也要夠
   if(spend>=0){ const r=spend-x.spent;
     return{mode:'eco',call:'存錢',keep,spend,why:r>=0?'這局還能花 '+f(r)+'，留 '+f(keep)+' → 輸了下局也能長槍＋大甲':'⚠ 多花了 '+f(-r)+'，輸了下局可能不夠長槍大甲'}; }
   if(x.start>=2400||x.P) return{mode:'half',call:'半起',why:'全存也差 '+f(-spend)+' 才夠下局長槍大甲，可以半起（看隊伍）。'};
-  return{mode:'eco',call:'存錢',why:'錢太少，全存也差 '+f(-spend)+'；先只買必買技能。'};
+  return{mode:'eco',call:'存錢',why:'錢太少，全存也差 '+f(-spend)+' 才夠下局長槍大甲。'};
 }
 function suggest(x,D){
   const out={w:new Set(),a:null,k:{}}; let b=x.start;
@@ -357,7 +357,7 @@ function suggest(x,D){
 /* ===== 畫面 ===== */
 let X=null, D=null, SG=null;
 function render(){
-  const c=cur(); X=money(c); D=decide(X,c); SG=suggest(X,D);
+  const c=cur(); X=money(c); D=decide(X,c); SG={w:new Set(),a:null,k:{}};   // 購買畫面不推薦，只記錄自己買的
   $('rnd').textContent=c;
   const sd=sideOf(c); $('side').textContent=S.side0?(c>=25?'延長・':'')+(sd==='atk'?'進攻':'防守'):'選攻守'; $('side').className='side '+(S.side0?sd:'');
   let us=0,th=0; for(let r=1;r<c;r++) S.ev[r].win?us++:th++; $('score').textContent=us+':'+th;
@@ -405,7 +405,7 @@ function drawKit(){
   const H0=held(cur());
   el.innerHTML=(kit.length?kit.map(k=>{ const n=d.k?.[k.key]||0, hv=H0[k.key]||0, sg=SG.k[k.key]||0, can=n>0||(hv+n<k.max&&X.left>=k.c);
       const name=(k.key==='★'?'':k.key+' ')+k.tw;
-      return itemBtn(`data-k="${esc(k.key)}"`,`${n||hv?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,`${hv+n}/${k.max}・${f(k.c)}`,sg>n?'建議買 '+sg:hv?(hv>k.free?'手上 '+hv:'免費 '+hv):''); }).join('')
+      return itemBtn(`data-k="${esc(k.key)}"`,`${n||hv?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,`${hv+n}/${k.max}・${f(k.c)}`,hv?(hv>k.free?'手上 '+hv:'免費 '+hv):''); }).join('')
     :`<div class="it" style="grid-column:1/-1;opacity:.6"><span class="n">這個角色沒有要花錢的技能</span></div>`)
     +`<button class="gear" id="kitGear" aria-label="技能設定">⚙</button>`;
 }
