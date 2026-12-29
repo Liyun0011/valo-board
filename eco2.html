@@ -69,9 +69,9 @@ button:disabled{opacity:.4}
 .pbuy span{flex:1;color:var(--dim);line-height:1.4}
 .pbuy span b{color:var(--text)}
 .pbuy button{min-height:34px;font-size:13px;flex:none}
-.kills{display:grid;grid-template-columns:72px 1fr 72px;gap:8px;align-items:center}
-.kills button{min-height:48px;font-size:24px;font-weight:700}
-.kills b{text-align:center;font-size:30px;font-weight:800}
+.kills{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.kills button{min-height:44px;font-size:18px;font-weight:700;padding:0}
+.kills button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:800}
 .kr{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .kr>span{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr button{width:58px;flex:none;min-height:38px;font-size:13px}
@@ -170,8 +170,8 @@ button:disabled{opacity:.4}
     <div id="plantBox"><div class="qq">有下包嗎？</div><div class="seg" id="plant"><button data-v="1">有下包</button><button data-v="0">沒有</button></div></div>
     <div class="qq">我活著嗎？</div><div class="seg" id="alive"><button data-v="1">我活著</button><button data-v="0">我死了</button></div>
     <div class="qq">我殺了幾個 <small>每個 +200，不確定就先略過</small></div>
-    <div class="kills" id="kills"><button data-kd="-1" aria-label="少一個">−</button><b class="num" id="kN">0</b><button data-kd="1" aria-label="多一個">＋</button></div>
-    <div id="pKitBox"><div class="qq">沒用掉的技能 <small>選剩幾個，會留到下一局</small></div><div id="pKit"></div></div>
+    <div class="kills" id="kills"></div>
+    <div id="pKitBox"><div class="qq">必起技能沒用掉的 <small>選剩幾個，會留到下一局</small></div><div id="pKit"></div></div>
     <div id="pPred"></div>
     <div class="err" id="pErr"></div>
     <button class="go" id="pNext" style="margin-top:6px">下一局 →</button>
@@ -463,17 +463,18 @@ function fixCart(){ const c=cur(), d=S.rd[c]; if(!d) return; const kit=kitOf(); 
 /* ===== 這局結束 ===== */
 /* ===== 買好了 → 這局進行中：輸贏、下包、存活、擊殺、技能剩幾個 ===== */
 function pend(){ const c=cur(); if(!S.pend||S.pend.r!==c) S.pend={r:c,win:null,plant:sideOf(c)==='atk'?null:false,alive:null,kills:0,keep:{},by:null}; return S.pend; }
-function totalK(){ const c=cur(), hv=held(c), d=S.rd[c]||{}, out={}; kitOf().forEach(k=>{ const t=(hv[k.key]||0)+(d.k?.[k.key]||0); if(t) out[k.key]=t; }); return out; }
+function totalK(){ const c=cur(), hv=held(c), d=S.rd[c]||{}, out={}; kitOf().filter(k=>k.n>k.free).forEach(k=>{ const t=(hv[k.key]||0)+(d.k?.[k.key]||0); if(t) out[k.key]=t; }); return out; }
 function drawPlay(){
   const c=cur(), P=pend(), d=X.d, atk=sideOf(c)==='atk';
   const gun=wOf(X.nowP), arm=X.nowA?ARM[X.nowA]:null, sd=d.s?wOf(d.s):null, kit=kitOf(), tk=totalK();
-  const ks=kit.filter(k=>tk[k.key]).map(k=>(k.key==='★'?'':k.key)+k.tw+'×'+tk[k.key]).join('、');
+  const hv0=held(c), ks=kit.map(k=>[k,(hv0[k.key]||0)+(d.k?.[k.key]||0)]).filter(([,n])=>n).map(([k,n])=>(k.key==='★'?'':k.key)+k.tw+'×'+n).join('、');
   $('pBought').innerHTML='第 '+c+' 局 '+(atk?'進攻':'防守')+'・<b>'+esc([gun?.tw||'標配',sd?.tw,arm?.tw].filter(Boolean).join('＋'))+'</b>'+(ks?'<br>'+esc(ks):'');
   const on=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',v!==null&&v!==undefined&&+b.dataset.v===+v));
   on('winSeg',P.win); on('plant',P.plant); on('alive',P.alive);
   $('plantBox').style.display=atk?'':'none';
   $('pBy').textContent=P.by?nameOf(P.by)+' 按了「'+(P.win?'贏':'輸')+'」（按錯可以改）':'';
-  $('kN').textContent=P.kills;
+  $('kills').innerHTML=[0,1,2,3,4,5].map(n=>`<button data-kn="${n}" class="${P.kills===n?'on':''}">${n}</button>`).join('')
+    +`<button data-kn="+" class="${P.kills>5?'on':''}" aria-label="多一個">${P.kills>5?P.kills:'＋'}</button>`;
   const rows=kit.filter(k=>tk[k.key]).map(k=>{ const t=tk[k.key], kp=Math.min(P.keep[k.key]||0,t);
     return `<div class="kr"><span>${esc((k.key==='★'?'':k.key+' ')+k.tw)}<small class="dim">（這局有 ${t}）</small></span>${Array.from({length:t+1},(_,i)=>`<button data-kk="${esc(k.key)}" data-v="${i}" class="${i===kp?'on':''}">${i===0?'用完':'剩 '+i}</button>`).join('')}</div>`; }).join('');
   $('pKitBox').style.display=rows?'':'none'; $('pKit').innerHTML=rows;
@@ -487,7 +488,8 @@ const setP=(fn)=>{ fn(pend()); $('pErr').textContent=''; render(); };
 $('winSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.win=!!+b.dataset.v; P.by=null;}); roomPost('shared',{round:cur(),win:pend().win,...(pend().plant!==null?{plant:pend().plant}:{})});});
 $('plant').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.plant=!!+b.dataset.v;}); if(pend().win!==null) roomPost('shared',{round:cur(),win:pend().win,plant:pend().plant});});
 $('alive').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b) return; setP(P=>{P.alive=!!+b.dataset.v;});});
-$('kills').addEventListener('click',e=>{const b=e.target.closest('[data-kd]'); if(!b) return; setP(P=>{P.kills=Math.max(0,Math.min(20,P.kills+(+b.dataset.kd)));});});
+$('kills').addEventListener('click',e=>{const b=e.target.closest('[data-kn]'); if(!b) return; const v=b.dataset.kn;
+  setP(P=>{ P.kills=v==='+'?Math.min(20,Math.max(6,P.kills+1)):+v; });});
 $('pKit').addEventListener('click',e=>{const b=e.target.closest('[data-kk]'); if(!b) return; const key=b.dataset.kk, v=+b.dataset.v;
   setP(P=>{ P.keep={...P.keep,[key]:v}; }); });
 $('pNext').onclick=()=>{
