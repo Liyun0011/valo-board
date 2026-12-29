@@ -116,6 +116,8 @@ button:disabled{opacity:.4}
 .sidebig .atk{background:#3a141a;border-color:var(--red);color:#ff8a94}
 .sidebig .def{background:#12312a;border-color:var(--ok);color:var(--ok)}
 .agrid button{position:relative}
+.agrid .rhd{grid-column:1/-1;font-size:13px;color:var(--dim);font-weight:700;margin-top:6px;border-bottom:1px solid var(--line);padding-bottom:2px}
+.agrid .rhd:first-child{margin-top:0}
 .agrid .mate{position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;border:1px solid var(--bg)}
 .by{font-size:13px;color:var(--amber);min-height:18px;margin-top:6px}
 #winSeg button.on[data-v="1"]{background:var(--ok);border-color:var(--ok)}
@@ -396,7 +398,10 @@ $('padGo').onclick=()=>{ const diff=(+padStr||0)-X.left; snap(); const c=cur(); 
 
 /* 角色 */
 function openAg(){ const mates={}; mateList().forEach(m=>{ if(m.agent) mates[m.agent]=m; });
-  $('agrid').innerHTML=AG.length?AG.map(a=>`<button data-id="${a.id}" class="${a.id===S.agent?'on':''}"><img src="${esc(a.icon)}" alt="">${esc(a.tw)}${mates[a.id]?`<img class="mate" src="${esc(mates[a.id].av||'')}" alt="${esc(mates[a.id].name)}" title="${esc(mates[a.id].name)}">`:''}</button>`).join(''):'<div class="sub">角色資料載入中…（需要網路）</div>'; show('agSheet'); }
+  const ROLES=['Duelist','Initiator','Controller','Sentinel'], ri=a=>{const i=ROLES.indexOf(a.role); return i<0?9:i;};
+  const btn=a=>`<button data-id="${a.id}" class="${a.id===S.agent?'on':''}"><img src="${esc(a.icon)}" alt="">${esc(a.tw)}${mates[a.id]?`<img class="mate" src="${esc(mates[a.id].av||'')}" alt="${esc(mates[a.id].name)}" title="${esc(mates[a.id].name)}">`:''}</button>`;
+  const groups=[]; [...AG].sort((a,b)=>ri(a)-ri(b)).forEach(a=>{ const g=groups[groups.length-1]; if(g&&g.k===ri(a)) g.list.push(a); else groups.push({k:ri(a),name:a.roleTw||'其他',list:[a]}); });
+  $('agrid').innerHTML=AG.length?groups.map(g=>`<div class="rhd">${esc(g.name)}</div>`+g.list.map(btn).join('')).join(''):'<div class="sub">角色資料載入中…（需要網路）</div>'; show('agSheet'); }
 $('agrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]'); if(!b) return; snap(); S.agent=b.dataset.id; const c=cur(); if(S.rd[c]?.k){ S.rd[c].k={}; S.rd[c].sp=costOf(S.rd[c]); } hide('agSheet'); render();
   if(FLOW==='agent'){ FLOW=null; if(!S.side0) openSide(); }});
 $('myAv').onclick=openAg;
@@ -571,7 +576,7 @@ function endMatch(){
 }
 
 /* ===== 遊戲資料：角色、繁中槍名、價格（有快取，下次打開更快） ===== */
-const LA='vp_eco2_api_v2';
+const LA='vp_eco2_api_v3';
 function useApi(d){ if(d.AG?.length) AG=d.AG; if(d.W?.length) W=d.W; if(d.ARM) for(const k in d.ARM) if(ARM[k]) Object.assign(ARM[k],d.ARM[k]); }
 try{const c=JSON.parse(localStorage.getItem(LA)||'null'); if(c) useApi(c);}catch(e){}
 const catOf=s=>{s=String(s||'').toLowerCase(); if(s.includes('sidearm'))return'side'; if(s.includes('smg'))return'smg'; if(s.includes('shotgun'))return'shot'; if(s.includes('sniper'))return'snip'; if(s.includes('heavy'))return'mg'; if(s.includes('rifle'))return'rifle'; return null;};
@@ -586,7 +591,7 @@ if(!S.started) showStart(); else if(S.room&&ME.token){ poll(); }
       let ab=a.abilities.filter(x=>SLOT[x.slot]).map(x=>{const ea=(e?.abilities||[]).find(y=>y.slot===x.slot); const pr=PR[ea?.displayName]||[200,1];
         return{key:SLOT[x.slot],tw:x.displayName,icon:x.displayIcon,cost:pr[0],max:pr[1]}}).filter(x=>x.max>0).sort((p,q)=>'CQE'.indexOf(p.key)-'CQE'.indexOf(q.key));
       if(e?.displayName==='Astra') ab=[{...STARS,icon:a.abilities.find(x=>x.slot==='Ability2')?.displayIcon||''}];
-      return{id:a.uuid,tw:a.displayName,icon:a.displayIcon,ab};
+      return{id:a.uuid,tw:a.displayName,icon:a.displayIcon,ab,role:e?.role?.displayName||'',roleTw:a.role?.displayName||e?.role?.displayName||''};
     }).sort((a,b)=>a.tw.localeCompare(b.tw,'zh-Hant'));
     const tw=Object.fromEntries(wz.data.map(w=>[w.uuid,w.displayName]));
     const W2=we.data.map(w=>{const id=w.displayName.toLowerCase(), sd=w.shopData, cat=catOf(w.category)||catOf(sd?.category);
