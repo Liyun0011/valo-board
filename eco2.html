@@ -386,7 +386,7 @@ function drawShop(){
   let h='';
   cols.forEach((list,ci)=>{
     h+=`<div class="hd" style="grid-column:${ci+1};grid-row:1">${COLS[ci][0]}</div>`;
-    list.forEach((w,ri)=>{ if(!w.cost){ h+=`<div style="grid-column:${ci+1};grid-row:${ri+2};min-height:0">`+itemBtn(`data-w="${w.id}"`,'own',w.tw,'每局都有','')+'</div>'; return; }
+    list.forEach((w,ri)=>{ if(!w.cost){ h+=`<div style="grid-column:${ci+1};grid-row:${ri+2};min-height:0">`+itemBtn(`data-w="${w.id}"`,d.s?'own':'on',w.tw,'免費',d.s?'':'手上')+'</div>'; return; }
       const slot=w.cat==='side'?'s':'p', on=d[slot]===w.id, refund=d[slot]?wCost(d[slot]):0, can=on||X.left+refund>=w.cost, held=X.P===w.id&&!d.p;
       h+=`<div style="grid-column:${ci+1};grid-row:${ri+2};min-height:0">`+itemBtn(`data-w="${w.id}"`,`${on?'on':''} ${SG.w.has(w.id)?'sug':''} ${can?'':'no'}`,w.tw,w.cost?f(w.cost):'免費',held?'手上有':'')+'</div>'; });
   });
@@ -422,7 +422,7 @@ let toastT=null;
 function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2600); }
 $('shop').addEventListener('click',e=>{ const b=e.target.closest('[data-w]'); if(!b) return;
   const w=wOf(b.dataset.w), slot=w.cat==='side'?'s':'p', d=X.d;
-  if(!w.cost) return toast(w.tw+'每局都有，不用買');
+  if(!w.cost) return d.s?setCart(d=>{d.s=null}):toast(w.tw+'是免費的，買別的手槍就會換掉它');
   if(d[slot]===w.id) return setCart(d=>{d[slot]=null});
   if(X.left+(d[slot]?wCost(d[slot]):0)<w.cost) return toast('錢不夠買'+w.tw);
   if(w.cat==='rifle'&&isRifle(w.id)) rifle=w.id;
