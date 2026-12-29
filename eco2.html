@@ -104,7 +104,10 @@ button:disabled{opacity:.4}
 .krow input{width:100%;min-height:40px;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:16px;text-align:right;padding:0 6px}
 .krow small{color:var(--dim)}
 .step{display:flex;align-items:center;gap:2px}.step button{width:36px;min-height:36px;padding:0;font-size:18px}.step b{min-width:20px;text-align:center}
-.mode{grid-column:2/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mode{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap}
+.mode button{flex:1;min-width:64px}
+.mode button.on{background:#3a141a;border-color:var(--red);color:#ff8a94;font-weight:700}
+.krow .info{grid-column:2/-1;font-size:12px;color:var(--dim);margin-top:-4px}
 .mode button{min-height:34px;font-size:13px}
 .mode button.on.must{background:#3a141a;border-color:var(--red);color:#ff8a94}
 .mode button.on.if{background:#2a2410;border-color:var(--amber);color:var(--amber)}
@@ -201,10 +204,10 @@ button:disabled{opacity:.4}
 </div></div>
 
 <div class="sheet" id="kitSheet"><div class="card">
-  <h3 id="kitTitle">技能設定</h3><div class="sub">價格、每局最多幾個、要不要建議你買。跟遊戲不同就直接改，會記住。</div>
+  <h3 id="kitTitle">技能</h3><div class="sub">哪些技能你<b>每局一定要起</b>？其他的你自己決定。存錢局會幫你留夠下局「長槍＋大甲＋這些技能」的錢。</div>
   <div id="kitList"></div>
-  <p class="note">「一定買」：存錢局也會建議。「有錢才買」：錢夠才建議。<br>購買畫面上的技能點一下 +1，買滿再點一下歸零。</p>
-  <button class="go" data-close>好了</button>
+  <p class="note">招牌技能每局免費 1 個。價格跟遊戲不同可以直接改。購買畫面上的技能點一下 +1，滿了再點一下歸零。</p>
+  <button class="go" id="kitDone">好了</button>
 </div></div>
 
 <div class="sheet" id="padSheet"><div class="card">
@@ -241,8 +244,8 @@ const ARM={light:{tw:'輕型護盾',cost:400},regen:{tw:'再生護盾',cost:650}
 const COLS=[['手槍',['side']],['衝鋒／霰彈',['smg','shot']],['步槍',['rifle']],['狙擊／機槍',['snip','mg']]];
 let AG=[];
 /* 技能價格（2026-11 網路資料；[每個價格, 每回合最多可買幾個]）。可在技能設定改，會記住 */
-const PR={'Blaze':[150,1],'Curveball':[250,2],'Hot Hands':[0,0],'Cloudburst':[200,2],'Updraft':[150,1],'Tailwind':[0,0],
-'Leer':[250,2],'Devour':[200,1],'Dismiss':[200,1],'Boom Bot':[300,1],'Blast Pack':[200,2],'Paint Shells':[0,0],
+const PR={'Blaze':[150,1],'Curveball':[250,1],'Hot Hands':[200,1],'Cloudburst':[200,2],'Updraft':[150,1],'Tailwind':[0,0],
+'Leer':[250,2],'Devour':[200,1],'Dismiss':[0,0],'Boom Bot':[300,1],'Blast Pack':[200,2],'Paint Shells':[0,0],
 'Fakeout':[200,1],'Blindside':[250,1],'Gatecrash':[150,1],'Fast Lane':[250,1],'Relay Bolt':[250,1],'High Gear':[0,0],
 'Contingency':[200,1],'Undercut':[300,1],'Double Tap':[0,0],'Saturate':[300,1],'Lightspeed':[300,1],'Refract':[0,0],
 'Flow':[200,1],'Flashbulb':[250,1],'Displacement':[0,0],'Owl Drone':[400,1],'Shock Bolt':[150,2],'Recon Bolt':[0,0],
@@ -256,9 +259,11 @@ const PR={'Blaze':[150,1],'Curveball':[250,2],'Hot Hands':[0,0],'Cloudburst':[20
 'Barrier Orb':[300,1],'Slow Orb':[200,2],'Healing Orb':[0,0],'Trademark':[200,1],'Headhunter':[100,8],'Rendezvous':[0,0],
 'Barrier Mesh':[300,1],'Sonic Sensor':[200,2],'GravNet':[0,0],'Razorvine':[150,2],'Shear':[200,1],'Arc Rose':[0,0],
 'Crosscut':[200,2],'Chokehold':[200,1],'Interceptor':[0,0]};
+/* PR = [多買一個的價格, 最多能「買」幾個]。招牌技能（SIG）每局另外免費 1 個（官方 Wiki 2026-12 查證） */
+const SIG=new Set(['Fault Line','Sky Smoke','Rendezvous','Ruse','Spycam','GravNet','Haunt','Dizzy','Cove','Displacement','Double Tap','Tailwind','ZERO/point','Turret','Waveform','High Gear','Dark Cover','Curveball','Paint Shells','Devour','Dismiss','Healing Orb','Guiding Light','Recon Bolt','Guided Salvo','Interceptor','Toxic Screen','Arc Rose','Refract','Gatecrash']);
 const SLOT={Grenade:'C',Ability1:'Q',Ability2:'E'};
 /* 亞星卓（Astra）：C/Q/E 免費，要買的是「星辰」，每顆 150，最多 5 顆 */
-const STARS={key:'★',tw:'星辰',cost:150,max:5};
+const STARS={key:'★',tw:'星辰',cost:150,max:4,free:1};
 const wOf=id=>W.find(w=>w.id===id);
 const wCost=id=>wOf(id)?.cost||0;
 const RP=()=>wCost('vandal')||2900;
@@ -275,10 +280,13 @@ if(S.started && Date.now()-(S.t||0)>3*3600e3){ const ag=S.agent; S=blank(); S.ag
 const save=()=>{try{ if(S.started) S.t=Date.now(); localStorage.setItem(LS,JSON.stringify({S,H:H.slice(-30),K,rifle}))}catch(e){}};
 const snap=()=>{H.push(JSON.stringify(S)); if(H.length>30) H.shift();};
 
-/* 技能：K[角色uuid][key] = {c:價格, max:最多, m: must|if|no} */
-function kitOf(){ const a=agentOf(S.agent); if(!a) return [];
+/* 技能：K[角色uuid][key] = {c:價格, n:每局一定要有幾個（含免費的）}；max＝免費＋能買的 */
+function kitAll(){ const a=agentOf(S.agent); if(!a) return [];
   const k=K[a.id]||(K[a.id]={});
-  return a.ab.map(x=>{const p=k[x.key]||(k[x.key]={c:x.cost,max:x.max,m:'if'}); if(p.max==null) p.max=x.max; return{...x,c:p.c,max:p.max,m:p.m}}).filter(x=>x.max>0); }
+  return a.ab.map(x=>{ const free=x.free||0, max=free+(x.max||0), p=k[x.key]||(k[x.key]={c:x.cost});
+    const n=p.n!=null?p.n:(p.m==='must'?max:0);
+    return{...x,free,buy:x.max||0,max,c:p.c,n:Math.min(n,max)}; }); }
+function kitOf(){ return kitAll().filter(x=>x.buy>0); }
 function costOf(d){ let t=0; if(d.p) t+=wCost(d.p); if(d.s) t+=wCost(d.s); if(d.a) t+=ARM[d.a].cost;
   const kit=kitOf(); for(const key in d.k||{}){const x=kit.find(z=>z.key===key); if(x) t+=x.c*d.k[key]} return t; }
 
@@ -297,35 +305,39 @@ function money(c){
     P=e.alive?nowP:null; A=e.alive?nowA:null;
   }
 }
-const held=c=>(c===1||c===13)?{}:(S.ev[c-1]?.keep||{});   // 上一局沒用掉、留到這局的技能
+function held(c){   // 這局開始手上有的：上一局沒用掉的＋招牌技能免費的
+  const base=(c===1||c===13)?{}:(S.ev[c-1]?.keep||{}), out={...base};
+  kitAll().forEach(k=>{ if(k.free) out[k.key]=Math.max(out[k.key]||0,k.free); }); return out; }
+const mustNext=()=>kitOf().reduce((t,k)=>t+k.c*Math.max(0,k.n-k.free),0);   // 下一局一定要買的技能（最壞情況：全用掉）
 const sideOf=r=>{const a=S.side0||'atk',b=a==='atk'?'def':'atk'; return r<=12?a:r<=24?b:(r%2?a:b)};
 
 /* ===== 這局怎麼買（只看自己的錢） ===== */
 function decide(x,c){
-  const kit=kitOf(), must=kit.filter(k=>k.m==='must').reduce((t,k)=>t+k.c*k.max,0);
-  const need=(isRifle(x.P)?0:RP())+(x.A==='heavy'?0:ARM.heavy.cost)+must;
-  if(c===1||c===13) return{mode:'pistol',call:'手槍局',why:'800：輕型護盾＋技能，或買把便宜手槍。'};
+  const must=mustNext(), full=RP()+ARM.heavy.cost+must;      // 下一局長槍＋大甲＋必買技能
+  const needNow=(isRifle(x.P)?0:RP())+(x.A==='heavy'?0:ARM.heavy.cost)+must;
+  if(c===1||c===13) return{mode:'pistol',call:'手槍局',why:'800：輕型護盾＋必買技能，其他自己決定。'};
   if(c>=25) return{mode:'full',call:'全起',why:'延長賽每局都是 5,000，直接全起。'};
   if(c===12||c===24) return{mode:'last',call:'全部花掉',why:c===12?'上半場最後一局，打完會重置成 800。':'打完這局錢會重置，全部花掉。'};
-  if(x.start>=need) return{mode:'full',call:'全起',why:'你的錢夠全起'+(isRifle(x.P)?'（留著手上的槍）':'')+'。'};
-  const lb=LB[Math.min(x.st,2)];
-  if(x.start-must+lb>=need) return{mode:'eco',call:'存錢',why:'這局存，就算輸了下局也夠全起。隊友差很多就照隊伍決定。'};
-  if(x.start>=2400||x.P) return{mode:'half',call:'半起',why:'存一局也不夠全起，可以半起（看隊伍決定）。'};
-  return{mode:'eco',call:'存錢',why:'錢太少，先存（只買「一定買」的技能）。'};
+  if(x.start>=needNow) return{mode:'full',call:'全起',why:'夠長槍＋大甲'+(must?'＋必買技能':'')+(isRifle(x.P)?'（留著手上的槍）':'')+'，買完剩 '+f(x.start-needNow)+'。'};
+  const lb=LB[Math.min(x.st,2)], keep=Math.max(0,full-lb), spend=x.start-keep;   // 就算輸了又死了，下一局也要夠
+  if(spend>=0){ const r=spend-x.spent;
+    return{mode:'eco',call:'存錢',keep,spend,why:r>=0?'這局還能花 '+f(r)+'，留 '+f(keep)+' → 輸了下局也能長槍＋大甲':'⚠ 多花了 '+f(-r)+'，輸了下局可能不夠長槍大甲'}; }
+  if(x.start>=2400||x.P) return{mode:'half',call:'半起',why:'全存也差 '+f(-spend)+' 才夠下局長槍大甲，可以半起（看隊伍）。'};
+  return{mode:'eco',call:'存錢',why:'錢太少，全存也差 '+f(-spend)+'；先只買必買技能。'};
 }
 function suggest(x,D){
   const out={w:new Set(),a:null,k:{}}; let b=x.start;
   const kit=kitOf();
   const H0=held(cur());
-  const buyK=m=>kit.forEach(k=>{if(k.m!==m||!k.c) return; const hv=H0[k.key]||0; let n=0; while(hv+n<k.max&&b>=k.c){n++;b-=k.c} if(n) out.k[k.key]=n});
+  const buyK=()=>kit.forEach(k=>{ if(!k.c) return; const hv=H0[k.key]||0; let n=0; while(hv+n<k.n&&b>=k.c){n++;b-=k.c} if(n) out.k[k.key]=n; });
   const addW=id=>{const c=wCost(id); if(wOf(id)&&b>=c){out.w.add(id);b-=c;return true} return false};
   const addA=k=>{if(b>=ARM[k].cost){out.a=k;b-=ARM[k].cost;return true} return false};
-  if(D.mode==='pistol'){ addA('light'); buyK('must'); buyK('if'); return out; }
-  if(D.mode==='eco'){ buyK('must'); return out; }
-  if(D.mode==='half'){ if(!x.P) addW('spectre')||addW('sheriff'); if(x.A!=='heavy') addA('light'); buyK('must'); buyK('if'); return out; }
+  if(D.mode==='pistol'){ addA('light'); buyK(); return out; }
+  if(D.mode==='eco'){ buyK(); return out; }
+  if(D.mode==='half'){ if(!x.P) addW('spectre')||addW('sheriff'); if(x.A!=='heavy') addA('light'); buyK(); return out; }
   if(!isRifle(x.P)){ if(!addW(rifle)&&!addW('vandal')&&D.mode==='last') addW('spectre')||addW('sheriff'); }
   if(x.A!=='heavy') addA('heavy')||addA('light');
-  buyK('must'); buyK('if');
+  buyK();
   return out;
 }
 
@@ -376,7 +388,7 @@ function drawKit(){
   const H0=held(cur());
   el.innerHTML=(kit.length?kit.map(k=>{ const n=d.k?.[k.key]||0, hv=H0[k.key]||0, sg=SG.k[k.key]||0, can=n>0||(hv+n<k.max&&X.left>=k.c);
       const name=(k.key==='★'?'':k.key+' ')+k.tw;
-      return itemBtn(`data-k="${esc(k.key)}"`,`${n||hv?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,`${hv+n}/${k.max}・${f(k.c)}`,sg>n?'建議買 '+sg:hv?'手上 '+hv:''); }).join('')
+      return itemBtn(`data-k="${esc(k.key)}"`,`${n||hv?'on':''} ${sg>n?'sug':''} ${can?'':'no'}`,name,`${hv+n}/${k.max}・${f(k.c)}`,sg>n?'建議買 '+sg:hv?(hv>k.free?'手上 '+hv:'免費 '+hv):''); }).join('')
     :`<div class="it" style="grid-column:1/-1;opacity:.6"><span class="n">這個角色沒有要花錢的技能</span></div>`)
     +`<button class="gear" id="kitGear" aria-label="技能設定">⚙</button>`;
 }
@@ -427,25 +439,31 @@ function openAg(){ const mates={}; mateList().forEach(m=>{ if(m.agent) mates[m.a
   const groups=[]; [...AG].sort((a,b)=>ri(a)-ri(b)).forEach(a=>{ const g=groups[groups.length-1]; if(g&&g.k===ri(a)) g.list.push(a); else groups.push({k:ri(a),name:a.roleTw||'其他',list:[a]}); });
   $('agrid').innerHTML=AG.length?groups.map(g=>`<div class="rhd">${esc(g.name)}</div>`+g.list.map(btn).join('')).join(''):'<div class="sub">角色資料載入中…（需要網路）</div>'; show('agSheet'); }
 $('agrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]'); if(!b) return; snap(); S.agent=b.dataset.id; const c=cur(); if(S.rd[c]?.k){ S.rd[c].k={}; S.rd[c].sp=costOf(S.rd[c]); } hide('agSheet'); render();
+  const a=agentOf(S.agent), asked=K[a?.id]?._asked;
+  if(!asked&&kitAll().some(x=>x.buy)){ FLOW=FLOW==='agent'||FLOW==='kit'?'kit':'kit1'; openKit(); return; }
   if(FLOW==='agent'){ FLOW=null; if(!S.side0) openSide(); }});
 $('myAv').onclick=openAg;
 
 /* 技能設定 */
 function openKit(){ if(!S.agent) return openAg(); $('kitTitle').textContent=(agentOf(S.agent)?.tw||'')+' 的技能'; drawKitSet(); show('kitSheet'); }
 function drawKitSet(){
-  const a=agentOf(S.agent); if(!a) return; const k=K[a.id]||(K[a.id]={});
-  $('kitList').innerHTML=a.ab.map(x=>{ const p=k[x.key]||(k[x.key]={c:x.cost,max:x.max,m:'if'}); if(p.max==null) p.max=x.max;
-    return `<div class="krow"><img src="${esc(x.icon||'')}" alt=""><div><b>${x.key==='★'?'':x.key+' '}${esc(x.tw)}</b><br><small>每局最多買</small></div>
-      <input type="number" inputmode="numeric" min="0" step="50" value="${p.c}" data-kc="${esc(x.key)}" aria-label="價格">
-      <div class="step"><button data-kx="${esc(x.key)}" data-d="-1" aria-label="少一個">−</button><b class="num">${p.max}</b><button data-kx="${esc(x.key)}" data-d="1" aria-label="多一個">+</button></div>
-      <div class="mode">${[['must','一定買'],['if','有錢才買'],['no','不買']].map(([m,t])=>`<button data-km="${esc(x.key)}" data-m="${m}" class="${m} ${p.m===m?'on':''}">${t}</button>`).join('')}</div></div>`}).join('')
-    ||'<div class="sub">這個角色沒有要花錢的技能。</div>';
+  const a=agentOf(S.agent); if(!a) return; const all=kitAll();
+  $('kitList').innerHTML=all.map(x=>{ const nm=(x.key==='★'?'':x.key+' ')+esc(x.tw);
+    const info=x.free&&!x.buy?'每局免費 1 個，不能買':x.free?'每局免費 1 個，多的一個 '+f(x.c):'每個 '+f(x.c)+'，最多 '+x.max+' 個';
+    if(!x.buy) return `<div class="krow"><img src="${esc(x.icon||'')}" alt=""><div><b>${nm}</b></div><div></div><div></div><div class="info">${info}</div></div>`;
+    const opts=[[x.free,x.free?'只要免費的':'不用']]; for(let i=x.free+1;i<=x.max;i++) opts.push([i,i+' 個']);
+    return `<div class="krow"><img src="${esc(x.icon||'')}" alt=""><div><b>${nm}</b></div>
+      <input type="number" inputmode="numeric" min="0" step="50" value="${x.c}" data-kc="${esc(x.key)}" aria-label="價格"><div></div>
+      <div class="info">${info}</div>
+      <div class="mode">${opts.map(([v,t])=>`<button data-kn="${esc(x.key)}" data-v="${v}" class="${Math.max(x.n,x.free)===v?'on':''}">${t}</button>`).join('')}</div></div>`; }).join('')
+    ||'<div class="sub">這個角色沒有技能資料。</div>';
 }
 $('kitList').addEventListener('click',e=>{ const a=agentOf(S.agent), k=K[a.id];
-  const x=e.target.closest('[data-kx]'); if(x){ const p=k[x.dataset.kx]; p.max=Math.max(0,Math.min(8,p.max+(+x.dataset.d))); fixCart(); drawKitSet(); render(); return; }
-  const m=e.target.closest('[data-km]'); if(m){ k[m.dataset.km].m=m.dataset.m; drawKitSet(); render(); } });
+  const m=e.target.closest('[data-kn]'); if(m){ k[m.dataset.kn].n=+m.dataset.v; delete k[m.dataset.kn].m; drawKitSet(); render(); } });
 $('kitList').addEventListener('change',e=>{ const inp=e.target.closest('[data-kc]'); if(!inp) return; const a=agentOf(S.agent);
   K[a.id][inp.dataset.kc].c=Math.max(0,Math.min(2000,Math.round(+inp.value||0))); fixCart(); render(); });
+$('kitDone').onclick=()=>{ const a=agentOf(S.agent); if(a){ (K[a.id]||(K[a.id]={}))._asked=1; } hide('kitSheet'); render();
+  if(FLOW==='kit'){ FLOW=null; if(!S.side0) openSide(); } else if(FLOW==='kit1') FLOW=null; };
 function fixCart(){ const c=cur(), d=S.rd[c]; if(!d) return; const kit=kitOf(); for(const key in d.k||{}){const z=kit.find(q=>q.key===key); d.k[key]=z?Math.min(d.k[key],z.max):0;} d.sp=costOf(d); }
 
 /* ===== 這局結束 ===== */
@@ -616,7 +634,7 @@ function endMatch(){
 }
 
 /* ===== 遊戲資料：角色、繁中槍名、價格（有快取，下次打開更快） ===== */
-const LA='vp_eco2_api_v3';
+const LA='vp_eco2_api_v4';
 function useApi(d){ if(d.AG?.length) AG=d.AG; if(d.W?.length) W=d.W; if(d.ARM) for(const k in d.ARM) if(ARM[k]) Object.assign(ARM[k],d.ARM[k]); }
 try{const c=JSON.parse(localStorage.getItem(LA)||'null'); if(c) useApi(c);}catch(e){}
 const catOf=s=>{s=String(s||'').toLowerCase(); if(s.includes('sidearm'))return'side'; if(s.includes('smg'))return'smg'; if(s.includes('shotgun'))return'shot'; if(s.includes('sniper'))return'snip'; if(s.includes('heavy'))return'mg'; if(s.includes('rifle'))return'rifle'; return null;};
@@ -629,7 +647,8 @@ if(!S.started) showStart(); else if(S.room&&ME.token){ poll(); }
     const en=Object.fromEntries(age.data.map(a=>[a.uuid,a]));
     const AG2=ag.data.map(a=>{ const e=en[a.uuid];
       let ab=a.abilities.filter(x=>SLOT[x.slot]).map(x=>{const ea=(e?.abilities||[]).find(y=>y.slot===x.slot); const pr=PR[ea?.displayName]||[200,1];
-        return{key:SLOT[x.slot],tw:x.displayName,icon:x.displayIcon,cost:pr[0],max:pr[1]}}).filter(x=>x.max>0).sort((p,q)=>'CQE'.indexOf(p.key)-'CQE'.indexOf(q.key));
+        const sig=SIG.has(ea?.displayName), pr2=PR[ea?.displayName]||(sig?[0,0]:[200,1]);
+        return{key:SLOT[x.slot],tw:x.displayName,icon:x.displayIcon,cost:pr2[0],max:pr2[1],free:sig?1:0}}).filter(x=>x.max>0||x.free).sort((p,q)=>'CQE'.indexOf(p.key)-'CQE'.indexOf(q.key));
       if(e?.displayName==='Astra') ab=[{...STARS,icon:a.abilities.find(x=>x.slot==='Ability2')?.displayIcon||''}];
       return{id:a.uuid,tw:a.displayName,icon:a.displayIcon,ab,role:e?.role?.displayName||'',roleTw:a.role?.displayName||e?.role?.displayName||''};
     }).sort((a,b)=>a.tw.localeCompare(b.tw,'zh-Hant'));
