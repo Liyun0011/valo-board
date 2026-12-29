@@ -309,7 +309,8 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
     <div class="menuWrap">
       <button class="ibtn" id="btnShareMenu" title="分享／匯入">🔗<span class="lbl"> 分享</span> ▾</button>
       <div class="menu" id="shareMenu">
-        <button id="btnShare">🔗 分享這套戰術<small>產生連結或分享碼，傳給任何人看</small></button>
+        <button id="btnShotImg">🖼 存成圖片<small>整張地圖截成圖，手機可以直接傳到 DC／LINE</small></button>
+        <button id="btnShare">🔗 分享這套戰術<small>產生連結或分享碼，對方可以打開來看、存一份</small></button>
         <button id="btnImportTop">📥 打開別人的分享<small>貼上隊友傳來的連結或分享碼</small></button>
       </div>
     </div>
@@ -2029,6 +2030,59 @@ async function openShareInput(text){
   if(!S.mapById[st.map]) throw new Error('map');
   openPanel(false); enterShared(st);
 }
+/* 存成圖片：整張地圖（不是只截目前畫面），上方加戰術名稱 */
+const imgCache={};
+async function toDataUrl(u){
+  if(!u || u.startsWith('data:')) return u;
+  if(imgCache[u]) return imgCache[u];
+  const r=await fetch(u,{mode:'cors'}); if(!r.ok) throw new Error('img');
+  const b=await r.blob();
+  return imgCache[u]=await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.onerror=no; fr.readAsDataURL(b); });
+}
+async function exportImage(){
+  const s=curStrat(), m=curMap(); if(!s||!m) return;
+  toast('產生圖片中…');
+  const b=contentBox(), bw=b.x1-b.x0, bh=b.y1-b.y0, PW=1400, k=PW/bw, PH=Math.round(bh*k), HEAD=70;
+  const keep={view:{...S.view}, sel:S.selected, multi:S.multi, moved:S.userMoved, ec:S.editCallouts};
+  S.selected=null; S.multi=[]; S.editCallouts=false; hideAgentPop();
+  S.view={s:k, tx:-b.x0*k, ty:-b.y0*k+HEAD}; applyView(); renderCallouts(); renderObjects();
+  const clone=svg.cloneNode(true);
+  S.view=keep.view; S.selected=keep.sel; S.multi=keep.multi; S.editCallouts=keep.ec; S.userMoved=keep.moved; applyView(); renderCallouts(); renderObjects();
+  clone.querySelectorAll('[data-handle],#rulerG').forEach(x=>x.remove());
+  const W2=PW, H2=PH+HEAD, NS='http://www.w3.org/2000/svg';
+  clone.setAttribute('width',W2); clone.setAttribute('height',H2); clone.setAttribute('viewBox',`0 0 ${W2} ${H2}`); clone.removeAttribute('class'); clone.removeAttribute('style');
+  const st=document.createElementNS(NS,'style'); st.textContent=document.querySelector('style').textContent+`\ntext{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}`;
+  clone.insertBefore(st, clone.firstChild);
+  const side=s.side==='def', team=isTeam(s);
+  const head=document.createElementNS(NS,'g');
+  head.innerHTML=`<rect x="0" y="0" width="${W2}" height="${H2}" fill="${side?'#0f2223':'#1a1520'}"/>
+    <rect x="0" y="0" width="${W2}" height="${HEAD}" fill="#16222e"/><rect x="0" y="${HEAD-4}" width="${W2}" height="4" fill="${side?'#36d6c3':'#ff4655'}"/>
+    <text x="24" y="44" font-size="30" font-weight="900" fill="#ece8e1">${esc(s.name||'未命名')}</text>
+    <text x="${W2-24}" y="32" font-size="20" font-weight="700" text-anchor="end" fill="#ece8e1">${esc(m.tw||m.en)} ${esc(m.en)}　<tspan fill="${side?'#36d6c3':'#ff8f99'}">${side?'防守方':'進攻方'}</tspan></text>
+    <text x="${W2-24}" y="56" font-size="15" text-anchor="end" fill="#8b9bab">${team?'隊伍共同戰術':'私人戰術'}・VALO 戰術板・${new Date().toLocaleDateString('zh-TW')}</text>`;
+  clone.insertBefore(head, st.nextSibling);
+  let missing=0;
+  for(const im of clone.querySelectorAll('image')){
+    if(im.style.display==='none'){ im.remove(); continue; }
+    const u=im.getAttribute('href')||im.getAttributeNS('http://www.w3.org/1999/xlink','href');
+    try{ const d=await toDataUrl(u); if(d) im.setAttribute('href',d); }catch(e){ missing++; im.remove(); }
+  }
+  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'}));
+  try{
+    const img=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=url; });
+    const cv=document.createElement('canvas'); cv.width=W2; cv.height=H2; cv.getContext('2d').drawImage(img,0,0);
+    const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+    const name=(s.name||'戰術').replace(/[\\/:*?"<>|]/g,'_')+'.png', file=new File([blob],name,{type:'image/png'});
+    if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], title:s.name||'VALO 戰術'}); return; }catch(e){ if(e.name==='AbortError') return; }
+    }
+    let copied=false; try{ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); copied=true; }catch(e){}
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast((copied?'✓ 已複製圖片，可以直接貼到 DC（也已下載）':'✓ 圖片已下載')+(missing?'（有 '+missing+' 張圖讀不到）':''));
+  }catch(e){ console.warn(e); toast('✗ 產生圖片失敗'); }
+  finally{ URL.revokeObjectURL(url); }
+}
+$('btnShotImg').onclick=exportImage;
 $('btnImportTop').onclick=()=>$('btnImportShare').click();
 $('btnImportShare').onclick=()=>{ $('importText').value=''; $('importMsg').textContent=''; showModal('importModal',true); setTimeout(()=>$('importText').focus(),50); };
 $('importOpen').onclick=async()=>{ try{ await openShareInput($('importText').value); showModal('importModal',false); }catch(e){ $('importMsg').textContent='✗ 無法開啟，請確認貼上的是完整的分享連結或分享碼'; } };
