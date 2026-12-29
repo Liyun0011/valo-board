@@ -56,6 +56,11 @@ body.side-def #stage{background:radial-gradient(circle at 50% 45%,#16302f 0,#0f1
 body.side-atk #sideTag{background:rgba(255,70,85,.18);color:#ff8f99;border-color:var(--red)}
 body.side-def #sideTag{background:rgba(54,214,195,.16);color:var(--ally);border-color:var(--ally)}
 body.viewing #sideTag{pointer-events:none}
+/* 從清單拖曳到地圖 */
+#dndGhost{position:fixed;z-index:60;display:none;align-items:center;gap:6px;transform:translate(-50%,-50%);pointer-events:none;background:rgba(22,34,46,.92);border:2px dashed var(--dim);border-radius:999px;padding:4px 10px 4px 4px;font-size:12px;font-weight:700;white-space:nowrap}
+#dndGhost.ok{border-color:var(--ally);border-style:solid}
+#dndGhost img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--panel2)}
+.agent,.abil{touch-action:pan-x;-webkit-user-drag:none} .agent img,.abil img{-webkit-user-drag:none;user-select:none}
 /* 下拉選單 */
 .menuWrap{position:relative;display:inline-flex}
 .menu{display:none;position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;flex-direction:column;gap:4px;z-index:40;min-width:230px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -389,10 +394,11 @@ textarea{width:100%;height:160px;background:var(--bg);color:var(--text);border:1
       <button class="tool" id="btnDock" title="收合特務列，讓地圖更大">▾ 收合</button>
     </div>
     <div class="agentsWrap"><div class="seg" id="roleSeg"></div><button class="scrollBtn" data-scroll="-1" title="往左">‹</button><div class="row" id="agentRow"></div><button class="scrollBtn" data-scroll="1" title="往右">›</button></div>
-    <div class="row" id="abilityRow"><span class="empty">點特務 → 直接點地圖放置；或再選技能放技能</span></div>
+    <div class="row" id="abilityRow"><span class="empty">點特務再點地圖，或直接把特務拖到地圖上；選了特務後技能也可以拖</span></div>
   </footer>
 </div>
 
+<div id="dndGhost"></div>
 <div id="scrim"></div>
 <aside id="stratPanel">
   <div class="ph"><h2>戰術</h2><button class="ibtn" id="closeStrats">✕</button></div>
@@ -1661,7 +1667,7 @@ document.querySelectorAll('.scrollBtn').forEach(b=>b.onclick=()=>{ const r=$('ag
 $('roleSeg').addEventListener('click',e=>{ const b=e.target.closest('[data-role]'); if(!b) return; S.ui.role=b.dataset.role; lsSet(LS_UI,S.ui); renderAgents(); $('agentRow').scrollLeft=0; });
 function renderAbilities(){
   const a=S.agentById[S.selAgent], row=$('abilityRow');
-  if(!a){ row.innerHTML='<span class="empty">點特務 → 直接點地圖放置；或再選技能放技能</span>'; return; }
+  if(!a){ row.innerHTML='<span class="empty">點特務再點地圖，或直接把特務拖到地圖上；選了特務後技能也可以拖</span>'; return; }
   const p=S.pending;
   const ac=agentColor(a);
   let h = `<button class="abil agent-place${p&&p.type==='agent'?' on':''}" data-place-agent="${a.id}" style="--ac:${ac}"><img src="${esc(a.icon)}" style="border-radius:50%"><span class="n">${esc(a.tw)}<small>放置特務</small></span></button>`;
@@ -1673,7 +1679,7 @@ function renderAbilities(){
   row.innerHTML=h;
 }
 $('agentRow').addEventListener('click', e=>{
-  const b=e.target.closest('[data-agent]'); if(!b) return;
+  const b=e.target.closest('[data-agent]'); if(!b || Date.now()-(S.dndJust||0)<400) return;
   // 點特務 = 選他並直接進入「放置特務」；再點一次同一位 = 取消放置
   const id=b.dataset.agent, a=S.agentById[id];
   const placing = S.pending && S.pending.type==='agent' && S.pending.agent===id;
@@ -1683,7 +1689,7 @@ $('agentRow').addEventListener('click', e=>{
   renderAgents(); renderAbilities();
 });
 $('abilityRow').addEventListener('click', e=>{
-  const a=S.agentById[S.selAgent]; if(!a) return;
+  const a=S.agentById[S.selAgent]; if(!a || Date.now()-(S.dndJust||0)<400) return;
   const pa=e.target.closest('[data-place-agent]'), ab=e.target.closest('[data-abil]');
   if(pa){ const on=S.pending&&S.pending.type==='agent'; setPending(on?null:{type:'agent',agent:a.id}, a.tw); }
   else if(ab){ const slot=ab.dataset.abil, x=a.abilities.find(y=>y.slot===slot);
@@ -1691,6 +1697,46 @@ $('abilityRow').addEventListener('click', e=>{
     setPending(on?null:{type:'ability',agent:a.id,slot}, x.tw); }
   renderAbilities();
 });
+/* 從清單拖曳到地圖放置（點一下再點地圖也可以）。滑鼠直接拖；手機要往上拖出工具列 */
+let dnd=null;
+function dndBegin(e, pending, icon, label){ if(S.shared || e.button>0) return; dnd={pending, icon, label, x0:e.clientX, y0:e.clientY, started:false, pid:e.pointerId, touch:e.pointerType!=='mouse'}; }
+function dndOverBoard(x,y){ const el=document.elementFromPoint(x,y); return !!(el && el.closest('#board')); }
+document.addEventListener('pointermove', e=>{
+  if(!dnd || e.pointerId!==dnd.pid) return;
+  const dx=e.clientX-dnd.x0, dy=e.clientY-dnd.y0;
+  if(!dnd.started){
+    if(Math.hypot(dx,dy)<8) return;
+    if(dnd.touch && !(dy<-10 && Math.abs(dy)>Math.abs(dx))){ dnd=null; return; }   // 手機左右滑 = 捲動清單
+    dnd.started=true; hideAgentPop();
+    const g=$('dndGhost'); g.innerHTML=`<img src="${esc(dnd.icon||'')}" alt=""><span>${esc(dnd.label)}</span>`; g.style.display='flex';
+  }
+  const g=$('dndGhost'); g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; g.classList.toggle('ok', dndOverBoard(e.clientX,e.clientY));
+});
+function dndEnd(e){
+  if(!dnd || e.pointerId!==dnd.pid) return; const d=dnd; dnd=null; $('dndGhost').style.display='none';
+  if(!d.started || e.type==='pointercancel' || !dndOverBoard(e.clientX,e.clientY)) return;
+  S.dndJust=Date.now();
+  placeFromList(d.pending, toWorld(e.clientX,e.clientY));
+}
+document.addEventListener('dragstart', e=>{ if(e.target.closest && e.target.closest('.agent,.abil')) e.preventDefault(); });
+document.addEventListener('pointerup', dndEnd); document.addEventListener('pointercancel', dndEnd);
+function placeFromList(p, w){
+  const s=curStrat(); if(!s || S.shared) return;
+  const o={id:uid(), type:p.type, x:r1(w.x), y:r1(w.y), team:S.ui.team};
+  if(p.type==='agent') o.agent=p.agent;
+  if(p.type==='ability'){ o.agent=p.agent; o.slot=p.slot; o.angle=Math.round(-90-viewRot());
+    const pd=effDef(o); if(pd && pd.shape==='area'){ setPending(p, '圈出範圍'); toast('這個技能要在地圖上拖曳圈出範圍'); return; } }
+  const pre=snap(); s.objects.push(o); pushHistory(pre); markDirty();
+  setPending(null); document.querySelectorAll('.abil,.agent-place,#btnSpike').forEach(b=>b.classList.remove('on'));
+  S.selected=o.id; renderObjects(); renderAbilities();
+  if(o.type==='agent') showAgentPop(o);
+}
+$('agentRow').addEventListener('pointerdown', e=>{ const b=e.target.closest('[data-agent]'); if(!b) return; const a=S.agentById[b.dataset.agent];
+  dndBegin(e, {type:'agent', agent:a.id}, a.icon, a.tw); });
+$('abilityRow').addEventListener('pointerdown', e=>{ const a=S.agentById[S.selAgent]; if(!a) return;
+  if(e.target.closest('[data-place-agent]')) return dndBegin(e, {type:'agent', agent:a.id}, a.icon, a.tw);
+  const ab=e.target.closest('[data-abil]'); if(!ab) return; const x=a.abilities.find(y=>y.slot===ab.dataset.abil);
+  dndBegin(e, {type:'ability', agent:a.id, slot:x.slot}, x.icon, x.tw); });
 $('toolRow').addEventListener('click', e=>{ const b=e.target.closest('[data-tool]'); if(b) { setTool(b.dataset.tool); renderAbilities(); } });
 $('btnSpike').onclick=()=>{ const on=S.pending&&S.pending.type==='spike'; setPending(on?null:{type:'spike'},'Spike'); $('btnSpike').classList.toggle('on',!on); renderAbilities(); };
 $('hintCancel').onclick=()=>{ if(S.redrawPath){ const rp=S.redrawPath; S.redrawPath=null; const o=curStrat().objects.find(x=>x.id===rp.id); if(o){ const old=JSON.parse(rp.pre).find(x=>x.id===rp.id); o.path=old&&old.path||[]; } showHint(null); renderObjects(); return; } if(S.editCallouts){ toggleEditCallouts(false); return; } setTool('select'); renderAbilities(); };
