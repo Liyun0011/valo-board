@@ -458,6 +458,9 @@ LINKS_LOCK = threading.Lock()
 # 誰在看／誰在編輯：只放記憶體
 PRESENCE = {}        # stratId -> {uid: {"t": seen, "e": editTime}}
 PRES_LOCK = threading.Lock()
+ROOM = None          # 經濟板：目前這場比賽（只放記憶體，比賽結束就丟掉）
+ROOM_LOCK = threading.Lock()
+ROOM_IDLE = 3 * 3600  # 3 小時沒人動就當作結束
 
 OAUTH_STATES = {}    # state -> (return_url, exp)
 
@@ -627,6 +630,10 @@ class Handler(BaseHTTPRequestHandler):
                                                          for k, v in ms.items() if not v.get("kicked")}}, session)
             if path == "/api/presence" and method == "POST":
                 return self.send_json(200, self.presence(uid, self.body_json()), session)
+            m = re.fullmatch(r"/api/room(?:/(start|me|shared|leave))?", path)
+            if m:
+                return self.send_json(200, self.room(m.group(1), method, uid, me, q,
+                                                     self.body_json() if method == "POST" else {}), session)
             if path == "/api/link/info":
                 return self.send_json(200, self.link_info(q), session)
             if path == "/api/link/offer" and method == "POST":
@@ -818,6 +825,81 @@ class Handler(BaseHTTPRequestHandler):
                     "editing": t - v["e"] < 30}
                    for u, v in PRESENCE.get(sid, {}).items() if u != uid and t - v["t"] < 60]
         return {"list": lst}
+
+    # ---------- 經濟板：比賽房間
+    def room(self, act, method, uid, me, q, b):
+        global ROOM
+        t = now()
+        with ROOM_LOCK:
+            r = ROOM
+            if r and (t - r["t"] > ROOM_IDLE or not r["members"]):
+                r = ROOM = None
+            for u in list(r["members"]) if r else []:          # 關掉網頁很久的人移出
+                if t - r["members"][u]["t"] > 600:
+                    del r["members"][u]
+                    r["v"] += 1
+            if act is None:
+                if r and q.get("v") == str(r["v"]) and q.get("id") == r["id"]:
+                    return {"same": True}
+                return {"room": r}
+            if method != "POST":
+                raise HttpError(405, "要用 POST")
+
+            def member():
+                e = r["members"].get(uid)
+                if not e:
+                    e = r["members"][uid] = {"agent": None, "round": 1, "start": 800, "left": 800, "p": None, "a": None}
+                e.update({"name": me.get("name") or "隊友", "av": me.get("av"), "t": t})
+                return e
+            if act == "start":
+                if b.get("new") or not r:
+                    old = str(b.get("id") or "")[:20]
+                    restore = (not b.get("new")) and old and isinstance(b.get("ev"), dict)   # 伺服器重開過：用手機上那份接回來
+                    ev = b["ev"] if restore else {}
+                    r = ROOM = {"id": old if restore else secrets.token_hex(4), "v": 1, "by": uid, "startedAt": t, "t": t,
+                                "side0": b.get("side0") if restore and b.get("side0") in ("atk", "def") else None,
+                                "ev": {str(int(k)): {"win": bool(v.get("win")), "plant": bool(v.get("plant")), "by": uid}
+                                       for k, v in list(ev.items())[:60] if str(k).isdigit() and isinstance(v, dict)},
+                                "members": {}}
+                member()
+                r["t"] = t
+                r["v"] += 1
+                return {"room": r}
+            if not r or str(b.get("id") or "") != r["id"]:
+                return {"room": r, "gone": True}
+            if act == "leave":
+                if r["members"].pop(uid, None) is not None:
+                    r["v"] += 1
+                if not r["members"]:
+                    ROOM = None
+                    return {"room": None}
+                return {"room": r}
+            e = member()
+            r["t"] = t
+            if act == "me":
+                for k in ("agent", "p", "a"):
+                    if k in b:
+                        e[k] = str(b[k])[:40] if b[k] else None
+                for k in ("round", "start", "left"):
+                    if k in b:
+                        try:
+                            e[k] = max(-9000, min(9000, int(b[k])))
+                        except (TypeError, ValueError):
+                            pass
+                r["v"] += 1
+            elif act == "shared":
+                if b.get("side0") in ("atk", "def"):
+                    r["side0"] = b["side0"]
+                if "round" in b:
+                    k = str(int(b["round"]))
+                    if b.get("clear"):
+                        r["ev"].pop(k, None)
+                    elif 1 <= int(k) <= 60:
+                        old = r["ev"].get(k) or {}
+                        r["ev"][k] = {"win": bool(b.get("win", old.get("win"))),
+                                      "plant": bool(b.get("plant", old.get("plant"))), "by": uid}
+                r["v"] += 1
+            return {"room": r}
 
     # ---------- 其他裝置登入
     def new_code(self):
